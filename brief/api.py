@@ -3,6 +3,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -34,6 +35,19 @@ def _valid(b: object) -> bool:
     return isinstance(b, dict) and all(isinstance(b.get(k), str) and b[k] for k in ("ru", "uz", "source"))
 
 
+def fingerprint(facts: dict) -> str:
+    """Отпечаток фактов: после перезапуска конвейера G01 может быть уже другой группой."""
+    raw = json.dumps(facts, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def is_fresh(cached: object, facts: object) -> bool:
+    """Кэш годен: справка целая и (фактов нет — сверять не с чем, или отпечаток совпадает)."""
+    if not _valid(cached):
+        return False
+    return not isinstance(facts, dict) or not facts or cached.get("facts_hash") == fingerprint(facts)
+
+
 def _one(facts: dict, lang: str, refs: dict) -> tuple[str, str]:
     """(текст, источник) для одного языка: LLM, прошедший is_safe, иначе шаблон."""
     if os.getenv("DEMO_MODE") != "1":
@@ -56,6 +70,7 @@ def make_brief(facts: dict) -> dict:
     for lang in LANGS:
         out[lang], out[f"source_{lang}"] = _one(facts, lang, refs)
     out["source"] = "llm" if all(out[f"source_{lang}"] == "llm" for lang in LANGS) else "template"
+    out["facts_hash"] = fingerprint(facts)
     return out
 
 
@@ -66,16 +81,18 @@ def save_brief(group_id: str, brief: dict) -> None:
 
 
 def get_brief(group_id: str, facts: dict | None = None) -> dict | None:
-    """{"ru","uz","source"} из кэша или по фактам (переданным или OUT/facts/{group_id}.json); иначе None."""
+    """{"ru","uz","source"} из кэша или по фактам (переданным или OUT/facts/{group_id}.json); иначе None.
+    Кэш отдаётся, только если он собран по тем же фактам (facts_hash).
+    """
     try:
         group_id = str(group_id)
         if not _ID.fullmatch(group_id):
             return None
         cached = _read(brief_path(group_id))
-        if _valid(cached):
-            return cached
         if facts is None:
             facts = _read(contracts.OUT / "facts" / f"{group_id}.json")
+        if is_fresh(cached, facts):
+            return cached
         if not isinstance(facts, dict) or not facts:
             return None
         brief = make_brief(facts)

@@ -152,7 +152,8 @@ def fit_markets(deals: pd.DataFrame, ks: tuple[int, ...] | None = None) -> tuple
         members = np.flatnonzero(labels == c)
         if centers is not None:                     # 3 примера — ближе всего к центру
             members = members[np.argsort(-(Z[members] @ centers[c]), kind="stable")]
-        meta["markets"].append({"market_id": int(c), "keywords": kw.get(int(c), []),
+        # нет отличительных слов (напр. «IT-услуги»: «it» < 3 букв, «услуги» — стоп-слово) → само название
+        meta["markets"].append({"market_id": int(c), "keywords": kw.get(int(c)) or [uniq[members[0]]],
                                 "size": int(sizes.get(c, 0)),
                                 "examples": [str(first_title[uniq[i]]) for i in members[:3]]})
     if EMPTY_MARKET in sizes.index:

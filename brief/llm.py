@@ -87,6 +87,9 @@ def generate(facts: dict, lang: str) -> str | None:
     provider = os.getenv("LLM_PROVIDER", "groq").strip().lower()
     if os.getenv("DEMO_MODE") == "1" or not key or not model or lang not in LANG:
         return None
+    # Под pytest — без сети (тесты A и C вызывают get_brief, а ключ лежит в .env); мои тесты LLM включают это явно.
+    if os.getenv("PYTEST_CURRENT_TEST") and os.getenv("BRIEF_LLM_IN_TESTS") != "1":
+        return None
     if not isinstance(facts, dict) or _has_personal_ids(facts):
         return None
     try:

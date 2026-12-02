@@ -50,6 +50,7 @@ def isolated(tmp_path, monkeypatch):
 def with_key(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "test-key")
     monkeypatch.setenv("LLM_MODEL", "test-model")
+    monkeypatch.setenv("BRIEF_LLM_IN_TESTS", "1")      # сеть всё равно подменена фикстурой isolated
 
 
 # --- template ---
@@ -138,6 +139,12 @@ def test_generate_without_key_makes_no_call():
     assert llm.generate(SAMPLE_FACTS, "ru") is None
 
 
+def test_no_llm_under_pytest_without_opt_in(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "real-key-from-env")
+    monkeypatch.setenv("LLM_MODEL", "gemini-3.8-flash")
+    assert llm.generate(SAMPLE_FACTS, "ru") is None       # requests.post не вызван (иначе AssertionError)
+
+
 def test_generate_refuses_inn_in_facts(with_key):
     assert llm.generate({**SAMPLE_FACTS, "firms": ["305123456"]}, "ru") is None
 
@@ -218,6 +225,16 @@ def test_get_brief_llm_unsafe_falls_back(with_key, monkeypatch):
     monkeypatch.setattr(requests, "post", lambda *a, **kw: groq_answer("Это картель: 777 лотов."))
     b = api.get_brief("G01", SAMPLE_FACTS)
     assert b["source"] == "template" and b["ru"] == render(SAMPLE_FACTS, "ru")
+
+
+def test_get_brief_cache_follows_facts(monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "1")
+    first = api.get_brief("G01", SAMPLE_FACTS)
+    assert first["facts_hash"] == api.fingerprint(SAMPLE_FACTS)
+    api.save_brief("G01", {**first, "ru": "из кэша"})                                # метка кэша
+    assert api.get_brief("G01", copy.deepcopy(SAMPLE_FACTS))["ru"] == "из кэша"      # те же факты → кэш
+    changed = api.get_brief("G01", {**SAMPLE_FACTS, "rule_score": 75})               # другие факты → заново
+    assert "балл правил 75" in changed["ru"] and changed["facts_hash"] != first["facts_hash"]
 
 
 def test_get_brief_none_without_cache_and_facts():

@@ -12,3 +12,10 @@
 ## 2026-12-02 · для A — что B отдаёт конвейеру
 - `markets.train.fit_markets(deals)` → `(deal_id, market_id)`; пустое название → `market_id = -1` (в `markets_meta.json` у него пустые `keywords`/`examples`). `python -m markets.train` пишет оба файла в `data/out/`.
 - `brief.api.get_brief(group_id, facts=None)`: без `facts` читает `data/out/facts/{group_id}.json`. В ответе кроме `ru/uz/source` есть `source_ru/source_uz`. NaN в фактах допустим — шаблон пропускает поле, но лучше писать `null`.
+
+## 2026-12-03 · для A и C — тесты и справка (LLM)
+- В `.env` теперь есть ключ Gemini (`LLM_PROVIDER=gemini`, `DEMO_MODE=0`). Без защиты `tests/test_pipeline.py` (через `run_pipeline` → `get_brief`) и `tests/test_app_api.py` ходили в Gemini: у A падало `assert time.time() - t < 60` (4 ошибки), у C тест записал 2 справки в настоящий `data/out/briefs/`.
+- Сделал в `brief/llm.py`: под pytest LLM не вызывается (кроме моих тестов с явным флагом). Сейчас ваши тесты зелёные (11 passed за 5 с).
+- **A:** в фикстуре `out` (`tests/test_pipeline.py`) лучше всё же ставить `monkeypatch.setenv("DEMO_MODE", "1")` — по CLAUDE.md §4 тесты без сети.
+- **C:** `tests/test_app_api.py:46` вызывает настоящий `get_brief` с `contracts.OUT` = `data/out` → пишет кэш справок туда. Нужно: `DEMO_MODE=1` и временная папка (`monkeypatch.setattr(contracts, "OUT", tmp_path)`), как A уже просил про `feedback.csv`.
+- Кэш справки теперь привязан к фактам (`facts_hash`): после перезапуска конвейера устаревшая справка для «G01» пересобирается сама.

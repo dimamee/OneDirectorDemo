@@ -71,6 +71,12 @@ def test_tiny_input_does_not_crash(titles):
     assert sum(x["size"] for x in meta["markets"]) == len(titles)
 
 
+def test_keywords_never_empty_for_real_market():
+    titles = ["IT-услуги"] * 5 + ["Топливо дизельное"] * 5 + ["Мебель офисная"] * 5
+    m, meta = fit_markets(pd.DataFrame({"deal_id": range(15), "title": titles}))
+    assert all(x["keywords"] for x in meta["markets"] if x["market_id"] != -1)
+
+
 def test_normalize():
     assert normalize("Ta’mirlash  №5, КРОВЛИ!") == "tamirlash кровли"
     assert normalize(None) == ""
