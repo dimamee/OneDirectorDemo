@@ -39,11 +39,13 @@ def render() -> None:
         return
     st.markdown(f"**{len(q)} групп с признаками координации.** Порядок — по оценке модели среди допустимых по закону.")
     st.dataframe(
-        table(q), hide_index=True, width="stretch", height=38 * (len(q) + 1) + 4,
+        table(q), hide_index=True, width="stretch", height=39 * (len(q) + 1) + 4,
         column_config={
             "Оценка модели": st.column_config.ProgressColumn("Оценка модели", min_value=0.0, max_value=1.0, format="%.2f"),
             "№": st.column_config.NumberColumn("№", width="small"),
             "Группа": st.column_config.TextColumn("Группа", width="small"),
+            "Балл правил (0–100)": st.column_config.NumberColumn("Балл правил", width="medium"),
+            "Эпизоды": st.column_config.NumberColumn("Эпизоды", width="small"),
         },
     )
     c1, c2 = st.columns([2, 1])

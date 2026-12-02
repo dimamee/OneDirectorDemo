@@ -55,6 +55,8 @@ def _build() -> dict[str, dict]:
         score = _SCORES[gi]
         band = band_of(score)
         n_firms = rng.randint(2, 5)
+        if gi < 3:  # демо-группы сверху очереди — с выразительным графом
+            n_firms = (4, 3, 5)[gi]
         firms = []
         for fi in range(n_firms):
             while True:
@@ -147,7 +149,8 @@ def load_queue(n: int = 10) -> pd.DataFrame:
         g = _GROUPS[gid]["group"]
         rows.append({"group_id": gid, "rank": rank, "rule_score": g["rule_score"], "band": g["band"],
                      "model_score": g["model_score"], "families": g["families"], "n_episodes": g["n_episodes"],
-                     "sum_at_risk": g["sum_at_risk"], "status": g["status"]})
+                     "sum_at_risk": g["sum_at_risk"],
+                     "status": "queue" if rank <= 10 else ("reserve" if rank <= 13 else "watch")})
     return pd.DataFrame(rows).head(n).reset_index(drop=True)
 
 

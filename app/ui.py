@@ -21,8 +21,8 @@ _CSS = """
 html, body, [class*="css"], .stMarkdown, .stText, p, li, label { font-size: 18px !important; }
 h1 { font-size: 34px !important; font-weight: 700 !important; }
 h2, h3 { font-size: 24px !important; font-weight: 700 !important; }
-[data-testid="stMetricValue"] { font-size: 34px !important; font-weight: 700 !important; }
-[data-testid="stMetricLabel"] p { font-size: 18px !important; }
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * { font-size: 34px !important; font-weight: 700 !important; }
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * { font-size: 18px !important; }
 .stButton > button, .stFormSubmitButton > button { font-size: 18px !important; min-height: 48px; padding: 0 20px; }
 [data-testid="stDataFrame"] * { font-size: 17px !important; }
 [data-testid="stSidebar"] * { font-size: 18px !important; }
