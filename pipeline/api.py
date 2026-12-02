@@ -13,7 +13,7 @@ import pandas as pd
 from contracts import OUT
 from pipeline.groups import LAW, alias_map, rank_groups, _lots_of
 
-QUEUE_COLS = ["group_id", "rank", "rule_score", "band", "model_score", "families", "n_episodes", "sum_at_risk", "status"]
+QUEUE_COLS = ["group_id", "rank", "rule_score", "band", "model_score", "families", "n_episodes", "sum_at_risk", "status", "synthetic"]
 SEARCH_COLS = ["pair_id", "firm_a_name", "firm_b_name", "rule_score", "band", "model_score", "group_id"]
 LABELS = {"confirmed", "false_alarm", "need_data"}
 

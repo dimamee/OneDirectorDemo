@@ -41,7 +41,8 @@ def test_files_and_ready(out):
 def test_queue_and_group(out):
     from pipeline import api
     q = api.load_queue(5)
-    assert list(q.columns) == ["group_id", "rank", "rule_score", "band", "model_score", "families", "n_episodes", "sum_at_risk", "status"]
+    assert list(q.columns) == ["group_id", "rank", "rule_score", "band", "model_score", "families", "n_episodes", "sum_at_risk", "status", "synthetic"]
+    assert q["synthetic"].dtype == bool
     g = api.load_group(q["group_id"].iloc[0])
     assert {"group", "firms", "edges", "signals", "shap_top3", "market", "legal_explanations", "discount_context", "lots", "facts"} <= set(g)
     assert list(g["firms"].columns) == ["firm_inn", "firm_name", "alias"]

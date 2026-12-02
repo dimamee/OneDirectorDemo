@@ -25,6 +25,11 @@ def load_inputs(source: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame |
         r["confirmed"] = r["confirmed"].str.lower() == "true"
         regs.append(r)
     deals, bids = pd.concat(parts_d, ignore_index=True), pd.concat(parts_b, ignore_index=True)
+    real_reg = OUT / "registry_real.csv"          # реестр реальных фирм, заполняется вручную (pipeline/registry.py → registry_todo.csv)
+    if source != "synth" and real_reg.exists():
+        r = pd.read_csv(real_reg, dtype=str, keep_default_na=False)
+        r["confirmed"] = r["confirmed"].str.lower().isin(["true", "1", "да", "yes"])
+        regs.append(r)
     reg = pd.concat(regs, ignore_index=True)[REG_COLS] if regs else None
     return deals, bids, reg
 

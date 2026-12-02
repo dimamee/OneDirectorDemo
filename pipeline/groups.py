@@ -19,6 +19,10 @@ LAW = {"P1": "ЗРУ-684 ст. 23 ч. 4; ЗРУ-850 ст. 29", "P1p": "ЗРУ-68
 ORDER = ["P1", "P1p", "P2", "P3", "H2", "H1", "H3"]
 
 
+def is_synth(firm: str) -> bool:
+    return bool(re.fullmatch(r"S\d{8}", firm))     # ключи синтетических фирм (pipeline/synth.py)
+
+
 def alias_map(firms: list[str]) -> dict[str, str]:
     """Стабильные псевдонимы по отсортированным ИНН: Фирма A, B, … Z, A1, …"""
     def name(i: int) -> str:
@@ -73,9 +77,10 @@ def build_groups(pairs: pd.DataFrame, deals: pd.DataFrame, bids: pd.DataFrame, n
         rows.append({"group_id": "", "firms": firms, "rule_score": int(pp["rule_score"].max()), "band": band_of(int(pp["rule_score"].max())),
                      "model_score": float(pp["model_score"].max()), "families": top["families"] or "",
                      "n_episodes": int(lots.assign(d=lots["date"].dt.normalize()).drop_duplicates(["customer_inn", "d"]).shape[0]),
-                     "sum_at_risk": float(lots["contract_sum"].sum())})
+                     "sum_at_risk": float(lots["contract_sum"].sum()),
+                     "synthetic": any(is_synth(f) for f in firms)})
     if not rows:
-        return pd.DataFrame(columns=["group_id", "firms", "rule_score", "band", "model_score", "families", "n_episodes", "sum_at_risk", "status", "rank"]), pairs
+        return pd.DataFrame(columns=["group_id", "firms", "rule_score", "band", "model_score", "families", "n_episodes", "sum_at_risk", "synthetic", "status", "rank"]), pairs
     g = rank_groups(pd.DataFrame(rows), n_queue)
     g["group_id"] = [f"G{r:02d}" for r in g["rank"]]
     p = pairs.copy()
