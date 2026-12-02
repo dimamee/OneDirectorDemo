@@ -11,7 +11,7 @@ from pathlib import Path
 
 import contracts
 from brief import llm
-from brief.check import is_safe
+from brief.check import problems
 from brief.template import load_refs, render
 
 _ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -42,8 +42,10 @@ def _one(facts: dict, lang: str, refs: dict) -> tuple[str, str]:
             disc = refs["disclaimer"][lang]
             if disc not in text:
                 text = f"{text.rstrip()} {disc}"
-            if is_safe(text, facts, refs):
+            bad = problems(text, facts, refs)
+            if not bad:
                 return text, "llm"
+            print(f"brief: LLM-текст ({lang}) отклонён: {'; '.join(bad)}", file=sys.stderr)
     return render(facts, lang), "template"
 
 

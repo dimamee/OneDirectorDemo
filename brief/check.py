@@ -3,11 +3,13 @@
 """
 from __future__ import annotations
 
+import math
+import numbers
 import re
 
 MAX_LEN = 1500
 # Число в тексте: «9», «0,8», «1 234 567 890», «78 %». Не цифры внутри кодов (H2, G01, M1).
-_NUM = re.compile(r"(?<![\w.,])(\d{1,3}(?:[   ]\d{3})+|\d+)(?:[.,](\d+))?(?!\w)")
+_NUM = re.compile(r"(?<![\w.,])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[.,](\d+))?(?!\w)")
 _ANY_NUM = re.compile(r"\d+(?:[.,]\d+)?")      # числа внутри строк фактов («9 из 9», «G01»)
 _INN = re.compile(r"\d{9,}")                   # 9+ цифр подряд — ИНН (ПИНФЛ — 14)
 # ЗРУ-1115 и CLAUDE.md §5. «qonunbuzarlik» (нарушение) — в плашке, разрешено; «qonunbuzar» (нарушитель) — нет.
@@ -18,7 +20,7 @@ FORBIDDEN = re.compile(
 
 
 def _to_float(s: str) -> float:
-    return float(re.sub(r"[   ]", "", s).replace(",", "."))
+    return float(re.sub(r"[ \u00a0\u202f]", "", s).replace(",", "."))
 
 
 def numbers_in(text: str) -> list[float]:
@@ -40,8 +42,9 @@ def allowed_numbers(*sources: object) -> set[float]:
     def walk(o: object) -> None:
         if isinstance(o, bool) or o is None:
             return
-        if isinstance(o, (int, float)):
-            out.update(_variants(float(o)))
+        if isinstance(o, numbers.Real):
+            if math.isfinite(o):
+                out.update(_variants(float(o)))
         elif isinstance(o, str):
             for m in _ANY_NUM.findall(o):
                 out.update(_variants(_to_float(m)))

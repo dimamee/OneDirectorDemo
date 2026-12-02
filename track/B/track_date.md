@@ -55,3 +55,21 @@
 - Решил сам: build.py не пересобирает кэш с source=llm, шаблонные — пересобирает (утром кэш шаблонов не помешает LLM).
 - Блокеры / нужно от людей: нужен LLM_API_KEY и LLM_MODEL в .env; нужны data/out/facts от A для brief.build.
 - Дальше: финал.
+
+### 2026-12-02 22:24 · B · Шаг 3 — доработка после ревью
+- Коммит шага 3: bfff593 (push 403).
+- NaN/inf/не-число в фактах → поле пропускается (раньше get_brief вернул бы None); numpy-числа понимает.
+- Неудачи LLM — строка в stderr (тип ошибки, HTTP-код, без ключа); отклонённый LLM-текст — причины из problems().
+- build.py: LLM-справку из кэша оставляет, только если она проходит is_safe на текущих фактах; предупреждает «ключ есть, LLM_MODEL пуст».
+- Проверка: pytest tests/ 88 passed (brief 65, markets 12); оба --selfcheck ок.
+
+### 2026-12-02 22:24 · B · финал
+- Готово (локально, ветка claude/night-steps-autonomous-fa22f9): Шаг 1 M1 «Рынки» (c78cf39), Шаг 2 legal_refs (d08c97a), Шаг 3 справка uz/ru (bfff593 + доработка — следующий коммит).
+- Не готово: ничего из ночных шагов. Push не прошёл ни разу — у ikhushbokov нет права записи в dimamee/OneDirectorDemo (push: false, приглашений нет).
+- Честно о тестах: «5 тем ≥ 80 % в одном кластере» проходит при k=5; по силуэту на синтетике выходит k=8 — темы делятся на ru/uz.
+- Нужно от людей утром:
+  1. A: дать ikhushbokov доступ Write → из worktree: `git pull --rebase origin main && git push origin HEAD:main`.
+  2. Глазами проверить топ-15 рынков в markets/TECH.md (~8 из 15 предметные); полный прогон M1 на DealsList 100+ тыс. — когда A даст данные.
+  3. Сверить на lex.uz нормы и uz-тексты (title_uz, плашка, uz-шаблон) — docs/requests/B.md.
+  4. В .env: LLM_API_KEY и LLM_MODEL (LLM_PROVIDER=groq|gemini), DEMO_MODE=0.
+- Ждёт утра (Шаг 4): архив data/out/ от A → `python -m brief.build --top 10` с интернетом → проверить 2–3 справки → кэш для демо; реестр stat.uz — ручная работа.

@@ -12,7 +12,7 @@ import pandas as pd
 
 import contracts
 from brief.api import _read, _valid, brief_path, make_brief, save_brief
-from brief.check import problems
+from brief.check import is_safe, problems
 from brief.template import SAMPLE_FACTS, load_refs
 
 
@@ -58,16 +58,20 @@ def main(argv: list[str] | None = None) -> int:
     if not files:
         print("brief.build: в facts/ нет файлов")
         return 1
+    if os.getenv("LLM_API_KEY") and not os.getenv("LLM_MODEL"):
+        print("  есть LLM_API_KEY, но пуст LLM_MODEL — LLM не вызывается, будет шаблон")
+    refs = load_refs()
     count = {"llm": 0, "template": 0, "кэш llm": 0, "ошибка": 0}
     for p in files:
-        old = _read(brief_path(p.stem))
-        if _valid(old) and old.get("source") == "llm":   # готовую LLM-справку не тратим заново
-            count["кэш llm"] += 1
-            continue
         facts = _read(p)
         if not facts:
             count["ошибка"] += 1
             print(f"  {p.name}: факты не прочитаны")
+            continue
+        old = _read(brief_path(p.stem))
+        # готовую LLM-справку не тратим заново, если она всё ещё сходится с текущими фактами
+        if _valid(old) and old.get("source") == "llm" and all(is_safe(old[x], facts, refs) for x in ("ru", "uz")):
+            count["кэш llm"] += 1
             continue
         b = make_brief(facts)
         save_brief(p.stem, b)

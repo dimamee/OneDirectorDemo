@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import json
+import math
+import numbers
 from functools import lru_cache
 from pathlib import Path
 
@@ -35,12 +37,19 @@ def load_refs() -> dict:
     return json.loads(REFS_PATH.read_text(encoding="utf-8"))
 
 
+def fin(x: object) -> float | int | None:
+    """Конечное число или None (NaN, inf, строка, None — считаем, что поля нет)."""
+    if isinstance(x, bool) or not isinstance(x, numbers.Real) or not math.isfinite(x):
+        return None
+    return x
+
+
 def num(x: object) -> str:
     """9 → «9»; 1234567890 → «1 234 567 890» (без 9 цифр подряд); 0.81 → «0,81»."""
-    if isinstance(x, bool) or not isinstance(x, (int, float)):
+    if fin(x) is None:
         return str(x)
-    if isinstance(x, float) and not x.is_integer():
-        return f"{round(x, 2)}".replace(".", ",")
+    if not isinstance(x, numbers.Integral) and not float(x).is_integer():
+        return f"{round(float(x), 2)}".replace(".", ",")
     return f"{int(x):,}".replace(",", " ")
 
 
@@ -70,24 +79,26 @@ def _head(f: dict, lang: str) -> str:
     meta = []
     if f.get("band"):
         meta.append(f"«{BAND_UZ.get(f['band'], f['band'])}» toifasi" if lang == "uz" else f"полоса «{f['band']}»")
-    if f.get("rule_score") is not None:
-        meta.append(f"{'qoidalar balli' if lang == 'uz' else 'балл правил'} {num(f['rule_score'])}")
-    if f.get("model_score") is not None:
-        meta.append(f"{'model bahosi' if lang == 'uz' else 'оценка модели'} {num(f['model_score'])}")
+    rs, ms, ep, pm, sm = (fin(f.get(k)) for k in
+                          ("rule_score", "model_score", "n_episodes", "period_months", "sum_at_risk_uzs"))
+    if rs is not None:
+        meta.append(f"{'qoidalar balli' if lang == 'uz' else 'балл правил'} {num(rs)}")
+    if ms is not None:
+        meta.append(f"{'model bahosi' if lang == 'uz' else 'оценка модели'} {num(ms)}")
     facts = []
     if lang == "uz":
-        if f.get("n_episodes") is not None:
-            per = f"{num(f['period_months'])} oy davomida " if f.get("period_months") else ""
-            facts.append(f"{per}{num(f['n_episodes'])} ta umumiy epizod")
-        if f.get("sum_at_risk_uzs"):
-            facts.append(f"lotlar summasi {num(round(float(f['sum_at_risk_uzs'])))} so'm")
+        if ep is not None:
+            per = f"{num(pm)} oy davomida " if pm else ""
+            facts.append(f"{per}{num(ep)} ta umumiy epizod")
+        if sm:
+            facts.append(f"lotlar summasi {num(round(float(sm)))} so'm")
         s = f"Guruh {gid}" + (f": {who}" if who else "")
     else:
-        if f.get("n_episodes") is not None:
-            per = f" за {num(f['period_months'])} мес." if f.get("period_months") else ""
-            facts.append(f"{num(f['n_episodes'])} общих эпизодов{per}")
-        if f.get("sum_at_risk_uzs"):
-            facts.append(f"сумма лотов {num(round(float(f['sum_at_risk_uzs'])))} сум")
+        if ep is not None:
+            per = f" за {num(pm)} мес." if pm else ""
+            facts.append(f"{num(ep)} общих эпизодов{per}")
+        if sm:
+            facts.append(f"сумма лотов {num(round(float(sm)))} сум")
         s = f"Группа {gid}" + (f": {who}" if who else "")
     if meta:
         s += f" ({', '.join(meta)})"
@@ -101,7 +112,7 @@ def _market(f: dict, lang: str) -> str:
     if not isinstance(m, dict):
         return ""
     kw = ", ".join(str(k) for k in (m.get("keywords") or []))
-    n = m.get("n_active_suppliers")
+    n = fin(m.get("n_active_suppliers"))
     if not kw and n is None:
         return ""
     if lang == "uz":
@@ -136,7 +147,7 @@ def _discount(f: dict, lang: str) -> str:
     d = f.get("discount_context") or {}
     if not isinstance(d, dict):
         return ""
-    pair, cust = d.get("pair_avg_pct"), d.get("customer_avg_pct")
+    pair, cust = fin(d.get("pair_avg_pct")), fin(d.get("customer_avg_pct"))
     if pair is None and cust is None:
         return ""
     if lang == "uz":

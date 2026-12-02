@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 
 import requests
 from dotenv import load_dotenv
@@ -79,12 +80,18 @@ def generate(facts: dict, lang: str) -> str | None:
         user = _prompt(facts, lang)
     except Exception:
         return None
-    for _ in range(ATTEMPTS):
+    for i in range(ATTEMPTS):
         try:
             text = _call(provider, key, model, user)
             if isinstance(text, str) and text.strip():
                 return text.strip()
-        except Exception:
-            continue
+            _log(f"{provider} {lang} попытка {i + 1}: пустой ответ")
+        except Exception as e:  # ключ не печатаем: только тип ошибки и HTTP-код
+            code = getattr(getattr(e, "response", None), "status_code", "")
+            _log(f"{provider} {lang} попытка {i + 1}: {type(e).__name__} {code}".rstrip())
     return None
+
+
+def _log(msg: str) -> None:
+    print(f"brief.llm: {msg}", file=sys.stderr)
 

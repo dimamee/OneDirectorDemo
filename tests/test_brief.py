@@ -4,6 +4,7 @@
 import copy
 import json
 
+import numpy as np
 import pandas as pd
 import pytest
 import requests
@@ -74,11 +75,23 @@ def test_template_without_signals():
 
 @pytest.mark.parametrize("facts", [{}, {"group_id": "G09"}, None, "мусор",
                                    {"signals": "x", "market": [1], "discount_context": 5, "firms": None},
-                                   {"signals": [{"code": "P3"}, {"code": "X9", "text_ru": "что-то"}, 5]}])
+                                   {"signals": [{"code": "P3"}, {"code": "X9", "text_ru": "что-то"}, 5]},
+                                   {"sum_at_risk_uzs": float("nan"), "model_score": float("nan"),
+                                    "rule_score": None, "period_months": "14",
+                                    "market": {"n_active_suppliers": float("inf")},
+                                    "discount_context": {"pair_avg_pct": float("nan")}}])
 @pytest.mark.parametrize("lang", ["ru", "uz"])
 def test_template_never_fails(facts, lang):
     t = render(facts, lang)
     assert t.endswith(REFS["disclaimer"][lang])
+
+
+def test_template_nan_and_numpy():
+    f = {"group_id": "G03", "rule_score": np.int64(62), "n_episodes": np.int64(5),
+         "model_score": float("nan"), "sum_at_risk_uzs": float("nan")}
+    t = render(f, "ru")
+    assert "балл правил 62" in t and "5 общих эпизодов" in t and "nan" not in t.lower()
+    assert is_safe(t, f, REFS)
 
 
 def test_template_p3_has_no_norm():
@@ -164,6 +177,21 @@ def test_get_brief_llm_unavailable_falls_back(with_key, monkeypatch):
     assert len(calls) == 4                    # 2 языка × (1 попытка + 1 ретрай)
 
 
+def test_llm_failures_are_logged_without_key(with_key, monkeypatch, capsys):
+    def down(*a, **kw):
+        raise requests.ConnectionError("нет сети")
+    monkeypatch.setattr(requests, "post", down)
+    assert llm.generate(SAMPLE_FACTS, "ru") is None
+    err = capsys.readouterr().err
+    assert "ConnectionError" in err and "test-key" not in err
+
+
+def test_get_brief_nan_facts_gives_template(monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "1")
+    b = api.get_brief("G07", {**SAMPLE_FACTS, "sum_at_risk_uzs": float("nan"), "model_score": float("nan")})
+    assert b is not None and b["source"] == "template" and "nan" not in b["ru"].lower()
+
+
 def test_get_brief_llm_ok_adds_disclaimer(with_key, monkeypatch):
     monkeypatch.setattr(requests, "post", lambda *a, **kw: groq_answer("Фирма B проиграла Фирме A в 9 из 9 эпизодов."))
     b = api.get_brief("G01", SAMPLE_FACTS)
@@ -206,6 +234,19 @@ def test_build_top_by_rank(isolated, monkeypatch):
     pd.DataFrame({"group_id": ["G01", "G02"], "rank": [2, 1]}).to_parquet(isolated / "groups.parquet")
     assert build.main(["--top", "1"]) == 0
     assert (isolated / "briefs" / "G02.json").exists() and not (isolated / "briefs" / "G01.json").exists()
+
+
+def test_build_rebuilds_stale_llm_cache(isolated, monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "1")
+    (isolated / "facts").mkdir()
+    (isolated / "facts" / "G01.json").write_text(json.dumps(SAMPLE_FACTS), encoding="utf-8")
+    api.save_brief("G01", {"ru": "Старая справка: 777 лотов.", "uz": "Eski: 777.", "source": "llm"})
+    assert build.main([]) == 0
+    assert api._read(api.brief_path("G01"))["source"] == "template"
+    good = api.make_brief(SAMPLE_FACTS) | {"source": "llm"}
+    api.save_brief("G01", good)
+    assert build.main([]) == 0
+    assert api._read(api.brief_path("G01")) == good          # свежую LLM-справку не трогаем
 
 
 def test_build_selfcheck(monkeypatch):
