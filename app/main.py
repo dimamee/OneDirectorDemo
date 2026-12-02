@@ -8,6 +8,7 @@ import streamlit as st
 from app import data_api
 from app.pages_ import card, complaint, lots, model, queue
 from app.ui import inject_css, mock_banner
+from pipeline.dashboard import render as dashboard_render
 
 PAGES = {
     "Очередь недели": queue.render,
@@ -15,6 +16,7 @@ PAGES = {
     "Лоты группы": lots.render,
     "По жалобе": complaint.render,
     "Модель": model.render,
+    "Аналитика": dashboard_render,
 }
 
 
