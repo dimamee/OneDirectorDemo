@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/CLAUDE.md)",
+      "Edit(/README.md)",
+      "Edit(/requirements.txt)",
+      "Edit(/.gitignore)",
+      "Edit(/.env.example)",
+      "Edit(/contracts.py)",
+      "Edit(/run_pipeline.py)",
+      "Edit(/scraper/**)",
+      "Edit(/pipeline/**)",
+      "Edit(/scripts/**)",
+      "Edit(/markets/**)",
+      "Edit(/brief/**)",
+      "Edit(/docs/*.md)",
+      "Edit(/docs/requests/A.md)",
+      "Edit(/docs/requests/B.md)",
+      "Edit(/tests/test_contracts*)",
+      "Edit(/tests/test_scraper*)",
+      "Edit(/tests/test_pipeline*)",
+      "Edit(/tests/test_rules*)",
+      "Edit(/tests/test_model*)",
+      "Edit(/tests/test_markets*)",
+      "Edit(/tests/test_brief*)",
+      "Edit(/.env)",
+      "Read(/data/raw/**)",
+      "Read(/data/cache/**)",
+      "Read(/.env)",
+      "Edit(/.claude/**)",
+      "Edit(/.git/**)",
+      "Edit(/.owner)",
+      "Bash(*--no-verify*)",
+      "Bash(git add -A*)",
+      "Bash(git add --all*)",
+      "Bash(git add .)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)"
+    ]
+  }
+}

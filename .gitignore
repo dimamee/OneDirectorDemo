@@ -1,0 +1,21 @@
+# данные и секреты — не в git
+data/
+models/*.pkl
+models/*.joblib
+.env
+.owner
+.claude/settings.local.json
+
+# python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# streamlit / ОС / IDE
+.streamlit/secrets.toml
+.DS_Store
+.idea/
+.vscode/

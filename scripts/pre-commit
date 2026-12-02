@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Отклоняет коммит, если в нём есть файлы чужой зоны.
+# Установка: cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+OWNER=$(tr -d '[:space:]' < .owner 2>/dev/null)
+case "$OWNER" in
+  A) ALLOW='^(CLAUDE\.md|README\.md|requirements\.txt|\.gitignore|\.env\.example|contracts\.py|run_pipeline\.py|scraper/|pipeline/|scripts/|docs/|tests/fixtures/|tests/test_(contracts|scraper|pipeline|rules|model)[^/]*\.py$)'
+     DENY='^docs/requests/(B|C)\.md$' ;;
+  B) ALLOW='^(markets/|brief/|docs/requests/B\.md$|tests/test_(markets|brief)[^/]*\.py$)'
+     DENY='^$' ;;
+  C) ALLOW='^(app/|\.streamlit/|docs/requests/C\.md$|tests/test_app[^/]*\.py$)'
+     DENY='^$' ;;
+  *) echo "pre-commit: нет файла .owner (A, B или C)"; exit 1 ;;
+esac
+BAD=$(git diff --cached --name-only --diff-filter=ACMRD | grep -Ev "$ALLOW"; \
+      git diff --cached --name-only --diff-filter=ACMRD | grep -E "$DENY")
+if [ -n "$BAD" ]; then
+  echo "pre-commit: участник $OWNER не может коммитить чужие файлы:"
+  echo "$BAD" | sed 's/^/  /'
+  echo "Убери их: git restore --staged <файл>"
+  exit 1
+fi
+exit 0

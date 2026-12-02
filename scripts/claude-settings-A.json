@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/markets/**)",
+      "Edit(/brief/**)",
+      "Edit(/app/**)",
+      "Edit(/.streamlit/**)",
+      "Edit(/docs/requests/B.md)",
+      "Edit(/docs/requests/C.md)",
+      "Edit(/tests/test_markets*)",
+      "Edit(/tests/test_brief*)",
+      "Edit(/tests/test_app*)",
+      "Edit(/.env)",
+      "Read(/data/raw/**)",
+      "Read(/data/cache/**)",
+      "Read(/.env)",
+      "Edit(/.claude/**)",
+      "Edit(/.git/**)",
+      "Edit(/.owner)",
+      "Bash(*--no-verify*)",
+      "Bash(git add -A*)",
+      "Bash(git add --all*)",
+      "Bash(git add .)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)"
+    ]
+  }
+}
