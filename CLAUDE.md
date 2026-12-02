@@ -10,9 +10,9 @@ MVP хакатона. Код-фриз 3.12 14:00. Главное — чтобы 
 
 | Кто | Пишет только в |
 |---|---|
-| A (лид) | `CLAUDE.md README.md requirements.txt .gitignore .env.example contracts.py run_pipeline.py scraper/ pipeline/ scripts/ docs/` (кроме `docs/requests/B.md`, `C.md`), `tests/test_{contracts,scraper,pipeline,rules,model}*.py`, `tests/fixtures/` |
-| B | `markets/ brief/ docs/requests/B.md tests/test_{markets,brief}*.py` |
-| C | `app/ .streamlit/ docs/requests/C.md tests/test_app*.py` |
+| A (лид) | `track/A/` `CLAUDE.md README.md requirements.txt .gitignore .env.example contracts.py run_pipeline.py scraper/ pipeline/ scripts/ docs/` (кроме `docs/requests/B.md`, `C.md`), `tests/test_{contracts,scraper,pipeline,rules,model}*.py`, `tests/fixtures/` |
+| B | `track/B/` `markets/ brief/ docs/requests/B.md tests/test_{markets,brief}*.py` |
+| C | `track/C/` `app/ .streamlit/ docs/requests/C.md tests/test_app*.py` |
 
 Своя роль — в файле `.owner`. **Читать можно всё. Создавать, менять, удалять, переименовывать файлы вне своей зоны нельзя — ни инструментами Edit/Write, ни через Bash (`sed -i`, `>`, `>>`, `mv`, `rm`, `git checkout --`).**
 Нужна правка у другого → допиши в свой `docs/requests/<ТЫ>.md` (что, где, зачем, сигнатура) и скажи человеку. Не обходи: не копируй чужой модуль к себе, не делай monkey-patch.
@@ -63,6 +63,8 @@ MVP хакатона. Код-фриз 3.12 14:00. Главное — чтобы 
 В начале каждого `.py` — docstring из 2–3 строк: что делает файл и какой раздел `TECH.md` его описывает.
 
 ## 4б. Как продолжать после `/clear` или перезапуска
+
+Автономная работа без человека (коммит, пуш, журнал `track/<РОЛЬ>/track_date.md`) — правила в `docs/team/auto-mode.md`; они важнее строк «жди / скажи человеку» в промптах ролей.
 
 Стартовая фраза: «Я — <роль> (<имя>). Прочитай CLAUDE.md и docs/team/prompt-<роль>-*.md, посмотри «Статус шагов» в своих TECH.md и `git log --oneline -10`, и продолжи с первого невыполненного шага.»
 Ничего не переделывай заново, если шаг отмечен готовым и его тесты зелёные.

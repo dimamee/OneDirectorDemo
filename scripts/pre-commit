@@ -3,11 +3,11 @@
 # Установка: cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 OWNER=$(tr -d '[:space:]' < .owner 2>/dev/null)
 case "$OWNER" in
-  A) ALLOW='^(CLAUDE\.md|README\.md|requirements\.txt|\.gitignore|\.env\.example|contracts\.py|run_pipeline\.py|scraper/|pipeline/|scripts/|docs/|tests/fixtures/|tests/test_(contracts|scraper|pipeline|rules|model)[^/]*\.py$)'
+  A) ALLOW='^(track/A/|CLAUDE\.md|README\.md|requirements\.txt|\.gitignore|\.env\.example|contracts\.py|run_pipeline\.py|scraper/|pipeline/|scripts/|docs/|tests/fixtures/|tests/test_(contracts|scraper|pipeline|rules|model)[^/]*\.py$)'
      DENY='^docs/requests/(B|C)\.md$' ;;
-  B) ALLOW='^(markets/|brief/|docs/requests/B\.md$|tests/test_(markets|brief)[^/]*\.py$)'
+  B) ALLOW='^(track/B/|markets/|brief/|docs/requests/B\.md$|tests/test_(markets|brief)[^/]*\.py$)'
      DENY='^$' ;;
-  C) ALLOW='^(app/|\.streamlit/|docs/requests/C\.md$|tests/test_app[^/]*\.py$)'
+  C) ALLOW='^(track/C/|app/|\.streamlit/|docs/requests/C\.md$|tests/test_app[^/]*\.py$)'
      DENY='^$' ;;
   *) echo "pre-commit: нет файла .owner (A, B или C)"; exit 1 ;;
 esac
