@@ -29,7 +29,10 @@ BAND_UZ = {"Приоритетная проверка": "Ustuvor tekshiruv", "Т
            "Наблюдение": "Kuzatuv", "Фон": "Fon", "Нет признаков": "Belgilar yo'q"}
 EXPL_UZ = {"узкий рынок": "tor bozor", "загрузка мощностей": "quvvatlar bandligi", "субподряд": "subpudrat",
            "брокер": "broker", "новичок": "yangi ishtirokchi", "холдинг": "xolding",
-           "консорциум": "konsorsium", "сезонность": "mavsumiylik"}
+           "консорциум": "konsorsium", "сезонность": "mavsumiylik",
+           # формулировки из pipeline/groups.py (A)
+           "совпадение ФИО (тёзка)": "F.I.Sh. mos kelishi (adash bo'lishi mumkin)",
+           "общий брокер или адрес": "umumiy broker yoki manzil"}
 
 
 @lru_cache(maxsize=1)

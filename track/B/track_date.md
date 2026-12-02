@@ -79,3 +79,9 @@
 - Проблема: с настройками по умолчанию gemini-3.8-flash «думал» дольше 20 с → 4/4 ReadTimeout → шаблон. Решение: thinkingLevel=low (minimal модель не поддерживает) — ~4 с на вызов.
 - Проблема: модель писала сумму 1234567890 (похоже на ИНН) и названия полей JSON → добавил в user-сообщение инструкции формата (STYLE); системный промпт B не менял.
 - Проверка: образец фактов → source=llm ru/uz, оба прошли is_safe, 8,9 с на справку; pytest tests/ 90 passed.
+
+### 2026-12-03 00:42 · B · доступ на push появился
+- gh: push: true. origin/main ушёл вперёд (A шаги 1–5, C шаги 0–7) — `git pull --rebase origin main` без конфликтов, в зоне B чужих правок нет.
+- Новые хеши после rebase: шаг 1 c78cf39 → b2a7012; шаг 2 d08c97a → fcf6d30; шаг 3 bfff593 → 89c2b95, da15032 → 3fce63d; LLM 6f1df5c → a1616e1.
+- Совместимость с A: pipeline/pairs.py и groups.py читают markets.parquet / markets_meta.json по контракту; факты из groups.build_facts шаблон рендерит, is_safe ок. В EXPL_UZ добавил две формулировки A («совпадение ФИО (тёзка)», «общий брокер или адрес»).
+- Проверка: pytest (markets, brief, contracts) 89 passed.
