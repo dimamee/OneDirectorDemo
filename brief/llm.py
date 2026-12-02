@@ -1,0 +1,90 @@
+"""Один запрос к LLM (Groq — OpenAI-совместимый, или Gemini REST) за справкой по фактам группы.
+Любая ошибка → None (тогда шаблон). Описан в brief/TECH.md (llm).
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+
+import requests
+from dotenv import load_dotenv
+
+import contracts
+from brief.template import load_refs
+
+load_dotenv(contracts.ROOT / ".env", override=False)
+
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+TIMEOUT = 20
+ATTEMPTS = 2  # 1 ретрай
+
+SYSTEM = ("Пиши только по фактам из JSON. Не добавляй чисел, имён, дат, которых нет в JSON. "
+          "Не используй слова: картель, сговор установлен, нарушитель, штраф. 5–7 предложений. "
+          "Закончи плашкой из disclaimer.")
+LANG = {"ru": "Язык ответа: русский.",
+        "uz": "Javob tili: o'zbek tili, lotin yozuvi. Не используй слова: kartel, jarima, qonunbuzar."}
+
+
+def _prompt(facts: dict, lang: str) -> str:
+    refs = load_refs()
+    norms = {c: refs[c] for c in refs if c not in ("disclaimer", "_note")
+             and c in {str(s.get("code")) for s in facts.get("signals") or [] if isinstance(s, dict)}}
+    payload = {"facts": facts, "legal_refs": norms, "disclaimer": refs["disclaimer"][lang]}
+    return f"{LANG[lang]}\n\n{json.dumps(payload, ensure_ascii=False)}"
+
+
+def _has_personal_ids(facts: dict) -> bool:
+    """Страховка: в строках фактов не должно быть 9+ цифр подряд (ИНН, ПИНФЛ)."""
+    return any(re.search(r"\d{9,}", s) for s in _strings(facts))
+
+
+def _strings(o: object) -> list[str]:
+    if isinstance(o, str):
+        return [o]
+    if isinstance(o, dict):
+        return [s for v in o.values() for s in _strings(v)]
+    if isinstance(o, (list, tuple)):
+        return [s for v in o for s in _strings(v)]
+    return []
+
+
+def _call(provider: str, key: str, model: str, user: str) -> str:
+    if provider == "gemini":
+        r = requests.post(GEMINI_URL.format(model=model), timeout=TIMEOUT,
+                          headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                          json={"system_instruction": {"parts": [{"text": SYSTEM}]},
+                                "contents": [{"role": "user", "parts": [{"text": user}]}],
+                                "generationConfig": {"temperature": 0.2}})
+        r.raise_for_status()
+        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    r = requests.post(GROQ_URL, timeout=TIMEOUT, headers={"Authorization": f"Bearer {key}"},
+                      json={"model": model, "temperature": 0.2,
+                            "messages": [{"role": "system", "content": SYSTEM},
+                                         {"role": "user", "content": user}]})
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"]
+
+
+def generate(facts: dict, lang: str) -> str | None:
+    """Текст справки от LLM или None (нет ключа/модели, DEMO_MODE=1, сеть, неверный ответ)."""
+    key, model = os.getenv("LLM_API_KEY", "").strip(), os.getenv("LLM_MODEL", "").strip()
+    provider = os.getenv("LLM_PROVIDER", "groq").strip().lower()
+    if os.getenv("DEMO_MODE") == "1" or not key or not model or lang not in LANG:
+        return None
+    if not isinstance(facts, dict) or _has_personal_ids(facts):
+        return None
+    try:
+        user = _prompt(facts, lang)
+    except Exception:
+        return None
+    for _ in range(ATTEMPTS):
+        try:
+            text = _call(provider, key, model, user)
+            if isinstance(text, str) and text.strip():
+                return text.strip()
+        except Exception:
+            continue
+    return None
+

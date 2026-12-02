@@ -40,3 +40,18 @@
 - Решил сам: title_ru/uz — нейтральные описания признаков, не названия статей (цитаты закона не пишем по памяти).
 - Блокеры / нужно от людей: сверить uz-тексты и номера норм на lex.uz (docs/requests/B.md).
 - Дальше: Шаг 3 справка uz/ru.
+
+### 2026-12-02 22:16 · B · Шаг 3 «справка uz/ru» — начало шага
+- Коммит шага 2: d08c97a (push снова 403 — см. «проблема» выше).
+- План: template.py (render ru/uz, образец фактов) → check.py (числа, слова, ИНН, длина) → llm.py (Groq/Gemini, 1 ретрай, любая ошибка → None).
+- api.py (кэш → LLM → шаблон, никогда не кидает) → build.py (--top, --selfcheck) → tests/test_brief.py.
+
+### 2026-12-02 22:19 · B · Шаг 3 «справка uz/ru» — готово
+- Сделано: brief/template.py, check.py, llm.py, api.py, build.py; tests/test_brief.py; brief/TECH.md.
+- Проверка: pytest tests/test_brief*.py 59 passed (весь tests/ 82 passed); python -m brief.build --selfcheck ок (ru 838, uz 824 символов, is_safe = True); markets --selfcheck ок.
+- Решил сам: uz-плашка содержит «Qonunbuzarlikning», поэтому запрещаю только «qonunbuzar» без «-lik» (иначе любая uz-справка — небезопасна).
+- Решил сам: get_brief без facts читает OUT/facts/{group_id}.json; source = "llm" только если оба языка от LLM (+ поля source_ru/source_uz).
+- Решил сам: Gemini — ключ в заголовке x-goog-api-key, не в URL; если LLM не дописал плашку — дописываем.
+- Решил сам: build.py не пересобирает кэш с source=llm, шаблонные — пересобирает (утром кэш шаблонов не помешает LLM).
+- Блокеры / нужно от людей: нужен LLM_API_KEY и LLM_MODEL в .env; нужны data/out/facts от A для brief.build.
+- Дальше: финал.
