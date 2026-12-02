@@ -1,0 +1,31 @@
+{
+ "_note": "Только ссылки на нормы, без цитат закона. Названия — краткие описания признаков, не текст статей. Сверить на lex.uz (docs/requests/B.md).",
+ "P1": {"law": "ЗРУ-684", "law_uz": "O'RQ-684", "article": "23", "part": "4",
+        "title_ru": "участие связанных лиц в одном лоте (общий директор или учредитель)",
+        "title_uz": "bitta lotda bog'liq shaxslarning ishtiroki (umumiy rahbar yoki ta'sischi)",
+        "also": [{"law": "ЗРУ-850", "law_uz": "O'RQ-850", "article": "29", "part": null}]},
+ "P1p": {"law": "ЗРУ-684", "law_uz": "O'RQ-684", "article": "23", "part": "4",
+         "title_ru": "возможная связь по ФИО (проверить, тот ли это человек)",
+         "title_uz": "F.I.Sh. bo'yicha ehtimoliy bog'liqlik (o'sha shaxsmi — tekshirish kerak)",
+         "also": [{"law": "ЗРУ-850", "law_uz": "O'RQ-850", "article": "29", "part": null}]},
+ "P2": {"law": "ЗРУ-850", "law_uz": "O'RQ-850", "article": "29", "part": null,
+        "title_ru": "в лоте только связанные между собой участники",
+        "title_uz": "lotda faqat o'zaro bog'liq ishtirokchilar"},
+ "P3": {"law": null, "law_uz": null, "article": null, "part": null,
+        "title_ru": "общий адрес — прямой нормы нет, только контекст",
+        "title_uz": "umumiy manzil — to'g'ridan-to'g'ri norma yo'q, faqat kontekst"},
+ "H1": {"law": "ЗРУ-850", "law_uz": "O'RQ-850", "article": "4", "part": null,
+        "title_ru": "частое соучастие (возможные скоординированные действия)",
+        "title_uz": "tez-tez birga ishtirok etish (ehtimoliy muvofiqlashtirilgan harakatlar)",
+        "also": [{"law": "ЗРУ-850", "law_uz": "O'RQ-850", "article": "19", "part": null}]},
+ "H2": {"law": "ЗРУ-850", "law_uz": "O'RQ-850", "article": "29", "part": null,
+        "title_ru": "постоянный проигрыш одному участнику (возможное участие «для вида»)",
+        "title_uz": "doimo bitta ishtirokchiga yutqazish (ehtimoliy «ko'rinish uchun» ishtirok)"},
+ "H3": {"law": "ЗРУ-850", "law_uz": "O'RQ-850", "article": "19", "part": "2",
+        "title_ru": "ротация побед внутри пары (возможный раздел рынка)",
+        "title_uz": "juftlik ichida g'oliblikning navbatma-navbat almashishi (bozorni ehtimoliy bo'lib olish)"},
+ "disclaimer": {
+  "ru": "Признаки возможного нарушения. Требует проверки. Решение принимает уполномоченное лицо (ЗРУ-1115).",
+  "uz": "Qonunbuzarlikning ehtimoliy belgilari. Tekshirish talab etiladi. Qarorni vakolatli shaxs qabul qiladi (O'RQ-1115)."
+ }
+}

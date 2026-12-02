@@ -21,3 +21,22 @@
 - Решил сам: оставил k=60 по силуэту — при 20–40 кластеры не читаемее. Топ-15 с ключевыми словами — в markets/TECH.md; ~8 из 15 явно предметные.
 - Блокеры / нужно от людей: глазами проверить топ-15 в markets/TECH.md; полный прогон на 100+ тыс. лотов — когда A даст DealsList.
 - Дальше: Шаг 2 legal_refs.
+
+### 2026-12-02 22:13 · B · проблема — push запрещён
+- Коммит шага 1: c78cf39 (локально, ветка claude/night-steps-autonomous-fa22f9 в worktree).
+- `git push origin HEAD:main` и пуш ветки → 403: «Permission to dimamee/OneDirectorDemo.git denied to ikhushbokov». Повтор не помогает — нет прав на запись.
+- Нужно от людей: A (dimamee) — добавить ikhushbokov в коллабораторы с правом записи; потом из этого worktree: `git pull --rebase origin main && git push origin HEAD:main`.
+- Продолжаю шаги, коммичу локально, пробую push после каждого шага.
+
+### 2026-12-02 22:13 · B · Шаг 2 «legal_refs» — начало шага
+- План: brief/legal_refs.json — по ключу на P1 P1p P2 P3 H1 H2 H3 + disclaimer ru/uz; формат из промпта.
+- P1/P1p — вторая норма в доп. поле `also`; P3 — law null; названия — нейтральные, без цитат закона.
+- docs/requests/B.md — «сверить человеку» (uz-тексты и названия норм на lex.uz); тест на файл.
+
+### 2026-12-02 22:14 · B · Шаг 2 «legal_refs» — готово
+- Сделано: brief/legal_refs.json (P1 P1p P2 P3 H1 H2 H3 + disclaimer ru/uz), brief/__init__.py, brief/TECH.md, tests/test_brief_refs.py, docs/requests/B.md.
+- Проверка: pytest tests/test_brief_refs.py 17 passed (нормы = scoring-rulebook §3, точная ru-плашка, нет запрещённых слов).
+- Решил сам: вторая норма у P1/P1p/H1 — в поле `also` (формат промпта — один объект); добавил `law_uz` («O'RQ-850») для uz-справки; P3 — law null.
+- Решил сам: title_ru/uz — нейтральные описания признаков, не названия статей (цитаты закона не пишем по памяти).
+- Блокеры / нужно от людей: сверить uz-тексты и номера норм на lex.uz (docs/requests/B.md).
+- Дальше: Шаг 3 справка uz/ru.
