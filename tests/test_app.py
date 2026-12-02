@@ -78,3 +78,27 @@ def test_card_feedback_and_retrain() -> None:
     assert any("Подтвердилось" in s.value for s in at.success)
     at.button(key="retrain").click().run()
     assert not at.exception and any("→" in s.value for s in at.success)
+
+
+def test_no_caption_small_text() -> None:
+    for f in APP_DIR.rglob("*.py"):
+        assert "st.caption" not in f.read_text(encoding="utf-8"), f.name
+
+
+def test_api_failure_shows_message(monkeypatch: pytest.MonkeyPatch) -> None:
+    import streamlit as st
+
+    from app import data_api
+
+    def boom(*_a: object, **_k: object) -> None:
+        raise RuntimeError("нет данных")
+
+    st.cache_data.clear()
+    monkeypatch.setattr(data_api, "load_group", boom)
+    monkeypatch.setattr(data_api, "load_queue", boom)
+    for page in ["Очередь недели", "Карточка группы", "Лоты группы"]:
+        at = run(page)
+        assert not at.exception, page
+    at = run("Очередь недели")
+    assert any("Не удалось" in e.value for e in at.error)
+    st.cache_data.clear()
