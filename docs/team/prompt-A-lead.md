@@ -11,16 +11,17 @@
 **Моя зона — всё, от чего зависит работа системы.** Пишу только в: `CLAUDE.md README.md requirements.txt .gitignore .env.example contracts.py run_pipeline.py scraper/ pipeline/ scripts/ docs/` (кроме `docs/requests/B.md`, `C.md`) и `tests/test_{contracts,scraper,pipeline,rules,model}*.py`. Папки `markets/` и `brief/` (B), `app/` и `.streamlit/` (C) — только читаю, вызываю их функции по контракту.
 
 ## Принципы
+- **Техническое описание обязательно:** `scraper/TECH.md`, `pipeline/TECH.md` по шаблону `CLAUDE.md` §4а — что использовали, параметры, почему так, как проверить, метрики, статус шагов. Обновляй в каждом коммите шага; без этого шаг не готов.
 
 - Минимум кода, который работает. Никаких лишних абстракций, классов «на будущее», конфигов.
 - Делай по одному шагу: код → `pytest` → коммит → скажи мне «шаг N готов» и жди. Не начинай следующий шаг сам.
 - Перед кодом шага — план в 3–5 строк, без длинных рассуждений.
 - Ошибки: если тест падает 2 раза подряд одним способом — остановись и опиши причину, не перебирай варианты вслепую.
 
-## Шаг 0. Каркас (до 20:00, ~20 мин) — пушить первым, B и C ждут
+## Шаг 0. Каркас — делается промптом `docs/team/prompt-0-bootstrap.md` (если там всё готово — пропусти)
 
 1. `.gitignore`: `data/ .env .owner .venv/ __pycache__/ .claude/settings.local.json *.pyc .pytest_cache/`.
-2. `requirements.txt` (Python 3.11): pandas, pyarrow, scikit-learn, shap, networkx, streamlit, pyvis, requests, python-dotenv, pytest. Установи и закрепи точные версии: ровно 10 строк вида `пакет==версия`, без транзитивных зависимостей.
+2. `requirements.txt` (Python 3.12): pandas, pyarrow, scikit-learn, shap, networkx, streamlit, pyvis, requests, python-dotenv, pytest. Установи и закрепи точные версии: ровно 10 строк вида `пакет==версия`, без транзитивных зависимостей.
 3. `.env.example`: `DEMO_MODE=0`, `LLM_PROVIDER=groq`, `LLM_API_KEY=`, `LLM_MODEL=`, `HMAC_SALT=`.
 4. `contracts.py`: `ROOT, RAW, CACHE, OUT` (`data/raw`, `data/cache`, `data/out`), `BANDS` (5 строк из `CLAUDE.md`), `band_of(score:int)->str`, словарь `SCHEMAS` по таблице контракта и `validate(df, name)` — проверяет наличие колонок и типы, кидает понятную ошибку.
 5. `pipeline/__init__.py`, пустой `docs/requests/A.md`, `docs/mentor-log.md` (заголовок). Файлы `B.md` и `C.md` не создавай — их создадут B и C.
@@ -28,6 +29,8 @@
 7. Коммит + push. Скажи мне, я дам ссылку B и C.
 
 ## Шаг 1. Скрапер (20:00–20:30) — `scraper/`
+
+**Уже есть выгрузка DealsList:** `tests/fixtures/etender_deals_1000.sql` (1000 сделок, 12.11–02.12.2026, одна таблица `etender_deals`, грузится через `sqlite3`/`duckdb`). `scraper/load_sql.py` уже сделан бутстрапом — дальше `DealsList` за 24 месяца и `GetProposalUsers`. Сопоставление: `deal_id`; `title` = `category_name` (это название лота); `date` = `deal_date`; `start_price` = `start_cost`; `contract_sum` = `deal_cost`; `winner_inn` = `provider_inn`; `n_participants` = `participants_count`; `customer_inn`, `customer_name` как есть; `lot_url` — из `display_no`/`trade_id` (уточни формат ссылки на etender.uzex.uz). Валюта: 22 сделки не в сумах (`currency_name`) — суммы не смешивай, переводи или помечай. У 35 сделок нет `provider_inn` (отклонённые) — `winner_inn` = NULL. В выгрузке **только победители**, проигравших нет → для пар обязательно нужен `GetProposalUsers`. 3 недели мало для истории (≥ 5 эпизодов) → DealsList всё равно нужен за 24 месяца.
 
 Я дам cURL для `DealsList` и `GetProposalUsers` (скопирую из DevTools). Ключи и куки — только из `.env`, не в код.
 - `scraper/deals.py`: DealsList за 24 месяца → `data/out/deals.parquet` по контракту.

@@ -14,3 +14,22 @@ MVP хакатона: «Очередь недели» для инспектор�
 
 Правила, владельцы файлов и контракт — `CLAUDE.md`. Установка и таймлайн — `docs/team/00-razdelenie.md`, промпты для Claude Code — `docs/team/prompt-{A,B,C}-*.md`.
 Спецификации: `docs/mvp-build-plan.md`, `docs/scoring-rulebook.md`.
+
+## Быстрый старт
+
+```bash
+git clone https://github.com/dimamee/OneDirectorDemo.git && cd OneDirectorDemo
+bash scripts/setup.sh B        # своя роль: Dilmurod = A, Islom = B, Shahriyor = C
+source .venv/bin/activate && claude
+```
+Затем `/model sonnet` и стартовая фраза из `docs/team/00-razdelenie.md` §4.
+
+## Модули
+
+| Модуль | Владелец | Описание |
+|---|---|---|
+| scraper | A | [scraper/TECH.md](scraper/TECH.md) |
+| pipeline | A | [pipeline/TECH.md](pipeline/TECH.md) |
+| markets | B | [markets/TECH.md](markets/TECH.md) |
+| brief | B | [brief/TECH.md](brief/TECH.md) |
+| app | C | [app/TECH.md](app/TECH.md) |

@@ -144,7 +144,7 @@ etender → deals / bids
 
 ## 7. Стек
 
-- Python 3.11, pandas, pyarrow, networkx (`louvain_communities`), **scikit-learn** (TF-IDF, SVD, KMeans, HistGradientBoosting), **shap**, pytest
+- Python 3.12, pandas, pyarrow, networkx (`louvain_communities`), **scikit-learn** (TF-IDF, SVD, KMeans, HistGradientBoosting), **shap**, pytest
 - LLM: Gemini или Groq по бесплатному ключу, ключ в `.env` (не в репо)
 - **Streamlit**: очередь, карточка, лоты, «По жалобе», «Модель»; граф — pyvis
 - `DEMO_MODE=1` — кэш данных и справок, без интернета; видео-фолбэк

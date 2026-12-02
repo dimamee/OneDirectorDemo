@@ -1,6 +1,6 @@
 # Промпт для Claude Code — участник C (фронтенд)
 
-> Вставить в Claude Code целиком после установки (`.owner` = C, хук, `.claude/settings.local.json`). Модель: `/model sonnet`.
+> Запуск: `bash scripts/setup.sh <роль>` → `claude` → `/model sonnet` → стартовая фраза из `CLAUDE.md` §4б (вставлять этот файл целиком не нужно). Раньше: вставить в Claude Code целиком после установки (`.owner` = C, хук, `.claude/settings.local.json`). Модель: `/model sonnet`.
 
 ---
 
@@ -11,6 +11,7 @@
 **Моя зона:** `app/`, `.streamlit/`, `docs/requests/C.md`, `tests/test_app*.py`. Больше ничего не создаю и не меняю — ни через Edit/Write, ни через Bash. `pipeline/`, `brief/`, `markets/` только читаю и вызываю по контракту. Нужно новое поле или функция → пишу в `docs/requests/C.md` и говорю человеку.
 
 ## Принципы
+- **Техническое описание обязательно:** `app/TECH.md` по шаблону `CLAUDE.md` §4а — что использовали, параметры, почему так, как проверить, метрики, статус шагов. Обновляй в каждом коммите шага; без этого шаг не готов.
 
 - Только Streamlit + pandas + pyvis (уже в `requirements.txt`). Никаких новых пакетов, своего JS, React-компонентов.
 - Минимум кода: `app/main.py` (навигация) + по файлу на экран в `app/pages_/` + `app/ui.py` (стили и общие элементы) + `app/data_api.py` + `app/mock_api.py`.

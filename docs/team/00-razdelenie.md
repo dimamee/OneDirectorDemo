@@ -26,17 +26,22 @@
 2. **Git не даст закоммитить** — хук `pre-commit` проверяет, что все файлы коммита из твоей зоны (`scripts/pre-commit`).
 3. **Инструкция** в `CLAUDE.md` и в промпте: не менять чужое и через Bash (`sed`, `>`, `mv`, `rm`).
 
-## 4. Установка у каждого (5 минут)
+## 4. Установка и старт у каждого (5 минут)
 
 ```bash
 git clone https://github.com/dimamee/OneDirectorDemo.git && cd OneDirectorDemo
-python3.11 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-echo A > .owner          # Dilmurod = A, Islom = B, Shahriyor = C
-cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
-mkdir -p .claude && cp scripts/claude-settings-<A|B|C>.json .claude/settings.local.json
-claude                   # затем /model sonnet и вставить свой промпт
+bash scripts/setup.sh B        # своя роль: Dilmurod = A, Islom = B, Shahriyor = C
+source .venv/bin/activate && claude
 ```
+В Claude Code: `/model sonnet`, затем одна фраза (то же после каждого `/clear`):
+
+| Кто | Стартовая фраза |
+|---|---|
+| Dilmurod (A) | Я — A (Dilmurod). Прочитай CLAUDE.md и docs/team/prompt-A-lead.md, посмотри «Статус шагов» в scraper/TECH.md и pipeline/TECH.md и `git log --oneline -10`, и продолжи с первого невыполненного шага. |
+| Islom (B) | Я — B (Islom). Прочитай CLAUDE.md и docs/team/prompt-B-backend.md, посмотри «Статус шагов» в markets/TECH.md и brief/TECH.md и `git log --oneline -10`, и продолжи с первого невыполненного шага. |
+| Shahriyor (C) | Я — C (Shahriyor). Прочитай CLAUDE.md и docs/team/prompt-C-frontend.md, посмотри «Статус шагов» в app/TECH.md и `git log --oneline -10`, и продолжи с первого невыполненного шага. |
+
+`setup.sh` ставит зависимости, `.owner`, хук, настройки Claude Code, `.env` и собирает `data/out/deals.parquet` из реальной выгрузки etender (`tests/fixtures/etender_deals_1000.sql`, 1000 сделок).
 
 ## 5. Экономия лимитов (в промптах уже есть)
 
