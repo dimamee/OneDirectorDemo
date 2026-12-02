@@ -1,0 +1,18 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -8,6 +8,7 @@
+
+ from app import data_api
+ from app.pages_ import card, complaint, lots, model, queue
+ from app.ui import inject_css, mock_banner
++from pipeline.dashboard import render as dashboard_render
+
+ PAGES = {
+     "Очередь недели": queue.render,
+@@ -14,5 +15,6 @@
+     "Карточка группы": card.render,
+     "Лоты группы": lots.render,
+     "По жалобе": complaint.render,
+     "Модель": model.render,
++    "Аналитика": dashboard_render,
+ }
