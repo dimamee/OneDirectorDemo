@@ -63,7 +63,7 @@ def render() -> None:
             f"В очереди ниже **{g['queue']} групп, и все синтетические** — демонстрационные схемы, вживлённые в реальные данные.".replace(",", " "))
         st.dataframe(pd.DataFrame(g["queue_groups"]).rename(columns={"group_id": "Группа", "score": "Балл", "band": "Полоса", "model": "Оценка модели", "episodes": "Эпизоды",
                                                               "sum_bln": "Сумма под риском, млрд", "firms": "Фирм", "synthetic": "Синтетика"}),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
 
     with t2:
         r = st.columns(4)
@@ -72,33 +72,33 @@ def render() -> None:
         kpi(r[2], "Среднее число участников", str(comp["mean_participants"]))
         kpi(r[3], "Медианная скидка", f"{comp['discount_median_pct']} %", "Контекст, не признак: от стартовой цены")
         l, rt = st.columns(2)
-        l.altair_chart(bar(pd.DataFrame(comp["participants"]), "n", "deals", "Сделки по числу участников"), use_container_width=True)
-        rt.altair_chart(bar(pd.DataFrame(comp["discount_hist"]), "from", "deals", "Скидка победителя, % от стартовой цены (контекст)", MUTED), use_container_width=True)
+        l.altair_chart(bar(pd.DataFrame(comp["participants"]), "n", "deals", "Сделки по числу участников"), width="stretch")
+        rt.altair_chart(bar(pd.DataFrame(comp["discount_hist"]), "from", "deals", "Скидка победителя, % от стартовой цены (контекст)", MUTED), width="stretch")
         tr = pd.DataFrame(a["trend"])
         if len(tr):
             ln = alt.Chart(tr).mark_line(point=True, color=ACCENT).encode(x=alt.X("week:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)),
                                                                           y=alt.Y("deals:Q", title=None), tooltip=["week", "deals", "mean_participants"])
-            st.altair_chart(ln.properties(height=240, title=alt.TitleParams("Сделок в неделю", anchor="start", fontSize=14, fontWeight=600)), use_container_width=True)
+            st.altair_chart(ln.properties(height=240, title=alt.TitleParams("Сделок в неделю", anchor="start", fontSize=14, fontWeight=600)), width="stretch")
         r = st.columns(2)
         kpi(r[0], "Доля топ-10 победителей", f"{conc['top10_winners_share_pct']} %", "От суммы договоров в сумах")
         kpi(r[1], "Доля топ-10 заказчиков", f"{conc['top10_customers_share_pct']} %", "От суммы договоров в сумах")
         st.markdown("**Крупнейшие заказчики** (от 20 сделок) — доля сделок с ≤ 2 участниками показана как контекст, баллов не даёт")
         st.dataframe(pd.DataFrame(conc["top_customers"]).rename(columns={"customer_name": "Заказчик", "lots": "Сделок", "sum_bln": "Сумма, млрд сум", "two_or_less": "Сделок с ≤ 2 участниками, %"}),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
 
     with t3:
         l, rt = st.columns(2)
         fr = pd.DataFrame(det["funnel_real"])
-        l.altair_chart(bar(fr, "pairs", "step", "Воронка по реальным парам", ACCENT, True, 230), use_container_width=True)
+        l.altair_chart(bar(fr, "pairs", "step", "Воронка по реальным парам", ACCENT, True, 230), width="stretch")
         fs = pd.DataFrame(det["funnel_synth"])
-        rt.altair_chart(bar(fs, "pairs", "step", "Воронка по синтетике (демо-схемы и ловушки)", MUTED, True, 230), use_container_width=True)
+        rt.altair_chart(bar(fs, "pairs", "step", "Воронка по синтетике (демо-схемы и ловушки)", MUTED, True, 230), width="stretch")
         l, rt = st.columns(2)
         bd = pd.concat([pd.DataFrame(det["bands_real"]).assign(src="Реальные"), pd.DataFrame(det["bands_synth"]).assign(src="Синтетика")])
         bd = bd[bd["band"] != "Нет признаков"]
         ch = alt.Chart(bd).mark_bar(cornerRadiusEnd=3).encode(x=alt.X("band:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)), y=alt.Y("pairs:Q", title=None),
                                                               color=alt.Color("src:N", scale=alt.Scale(range=[ACCENT, MUTED]), title=None), xOffset="src:N", tooltip=["src", "band", "pairs"])
-        l.altair_chart(ch.properties(height=260, title=alt.TitleParams("Пары по полосам (без «Нет признаков»)", anchor="start", fontSize=14, fontWeight=600)), use_container_width=True)
-        rt.altair_chart(bar(pd.DataFrame(det["signals"]), "code", "pairs", "Какие признаки срабатывают (пары ≥ 25)", WARN), use_container_width=True)
+        l.altair_chart(ch.properties(height=260, title=alt.TitleParams("Пары по полосам (без «Нет признаков»)", anchor="start", fontSize=14, fontWeight=600)), width="stretch")
+        rt.altair_chart(bar(pd.DataFrame(det["signals"]), "code", "pairs", "Какие признаки срабатывают (пары ≥ 25)", WARN), width="stretch")
         st.markdown("Правила решают, **можно ли** показать пару инспектору; модель решает только **порядок** среди допустимых. Цена баллов не даёт.")
 
     with t4:
@@ -109,9 +109,9 @@ def render() -> None:
         kpi(r[3], "Сумма под риском в очереди", f"{g['queue_sum_at_risk_bln']} млрд сум", "Договоры лотов, где встречались ≥ 2 фирм группы. Не «ущерб» и не «штраф»")
         kpi(r[4], "Эпизодов в группе (среднее)", str(g["queue_mean_episodes"]))
         l, rt = st.columns(2)
-        l.altair_chart(bar(pd.DataFrame(g["families"]), "groups", "family", "Группы по семействам признаков", ACCENT, True, 200), use_container_width=True)
+        l.altair_chart(bar(pd.DataFrame(g["families"]), "groups", "family", "Группы по семействам признаков", ACCENT, True, 200), width="stretch")
         src = pd.DataFrame([{"Источник": "Реальные", "Групп": g["real"]}, {"Источник": "Синтетические", "Групп": g["synthetic"]}])
-        rt.altair_chart(bar(src, "Групп", "Источник", "Группы по происхождению данных", MUTED, True, 200), use_container_width=True)
+        rt.altair_chart(bar(src, "Групп", "Источник", "Группы по происхождению данных", MUTED, True, 200), width="stretch")
         fb = a["feedback"]
         r = st.columns(3)
         kpi(r[0], "Подтвердилось", str(fb["confirmed"]), "Отметки инспектора")
@@ -132,9 +132,9 @@ def render() -> None:
             st.warning("Метрики получены на синтетике с отложенными типами схем. Это показатель того, что схемы различимы, а не точность на реальных данных; реальную точность измерит пилот.")
             l, rt = st.columns(2)
             l.altair_chart(alt.Chart(pd.DataFrame(m["pk_curve"])).mark_line(color=ACCENT).encode(x=alt.X("k:Q", title="k"), y=alt.Y("precision:Q", scale=alt.Scale(domain=[0, 1]), title=None))
-                           .properties(height=240, title=alt.TitleParams("Precision@k", anchor="start", fontSize=14, fontWeight=600)), use_container_width=True)
+                           .properties(height=240, title=alt.TitleParams("Precision@k", anchor="start", fontSize=14, fontWeight=600)), width="stretch")
             fi = pd.DataFrame(m["feature_importance"]).head(8).round({"importance": 3})
-            rt.altair_chart(bar(fi, "importance", "feature", "Важность признаков", ACCENT, True, 300), use_container_width=True)
+            rt.altair_chart(bar(fi, "importance", "feature", "Важность признаков", ACCENT, True, 300), width="stretch")
         r = st.columns(4)
         kpi(r[0], "Известен ИНН участника", f"{c['inn_known_pct']} %", "Остальные — по названию (ключ nm:…), реестр по ним недоступен")
         kpi(r[1], "Сделок без победителя", f"{c['no_winner_pct']} %")
