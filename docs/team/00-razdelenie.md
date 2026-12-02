@@ -41,6 +41,8 @@ source .venv/bin/activate && claude
 | Islom (B) | Я — B (Islom). Прочитай CLAUDE.md и docs/team/prompt-B-backend.md, посмотри «Статус шагов» в markets/TECH.md и brief/TECH.md и `git log --oneline -10`, и продолжи с первого невыполненного шага. |
 | Shahriyor (C) | Я — C (Shahriyor). Прочитай CLAUDE.md и docs/team/prompt-C-frontend.md, посмотри «Статус шагов» в app/TECH.md и `git log --oneline -10`, и продолжи с первого невыполненного шага. |
 
+**Windows:** запускать в Git Bash; клонировать с `git clone -c core.autocrlf=false ...`; активация — `source .venv/Scripts/activate`. Пошаговая установка для Shahriyor — `docs/team/prompt-C-windows-setup.md`.
+
 `setup.sh` ставит зависимости, `.owner`, хук, настройки Claude Code, `.env` и собирает `data/out/deals.parquet` из реальной выгрузки etender (`tests/fixtures/etender_deals_1000.sql`, 1000 сделок).
 
 ## 5. Экономия лимитов (в промптах уже есть)
