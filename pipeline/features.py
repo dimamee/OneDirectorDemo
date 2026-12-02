@@ -14,8 +14,10 @@ FEATURES = ["n_episodes", "n_eff", "share_a_with_b", "share_b_with_a", "lift", "
 def pair_episodes(deals: pd.DataFrame, bids: pd.DataFrame, markets: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """→ (эпизоды пар, участия фирм). Эпизод: первый лот дня у заказчика, где встретились обе фирмы."""
     d = deals[["deal_id", "customer_inn", "date", "winner_inn", "n_participants"]].copy()
-    d["market_id"] = (markets.set_index("deal_id")["market_id"].reindex(d["deal_id"]).to_numpy()
-                      if markets is not None else d["customer_inn"].to_numpy())
+    # рынок для lift = заказчик × категория M1 (рулбук §3.2: ожидание считаем внутри того же заказчика и категории);
+    # без markets.parquet — просто заказчик. Одна категория без заказчика растянула бы «рынок» на всю страну и раздула lift.
+    d["market_id"] = (d["customer_inn"] + "|" + pd.Series(markets.set_index("deal_id")["market_id"].reindex(d["deal_id"]).to_numpy(), index=d.index).astype(str)
+                      if markets is not None else d["customer_inn"])
     d["day"] = d["date"].dt.normalize()
     lots = bids[["deal_id", "firm_inn"]].merge(d, on="deal_id")
     part = lots.drop_duplicates(["firm_inn", "customer_inn", "day"])[["firm_inn", "customer_inn", "day", "market_id"]]
