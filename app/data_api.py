@@ -1,8 +1,9 @@
-"""Единая точка данных для интерфейса: реальный pipeline.api, если он готов, иначе мок.
+"""Единая точка данных для интерфейса: реальный pipeline.api, если он готов, иначе мок (APP_USE_MOCK=1 — всегда мок).
 Справка — brief.api.get_brief или заглушка. Описан в app/TECH.md, раздел «Вход → выход».
 """
 from __future__ import annotations
 
+import os
 from types import ModuleType
 from typing import Callable
 
@@ -10,6 +11,8 @@ from app import mock_api
 
 
 def _pick_api() -> tuple[ModuleType, bool]:
+    if os.environ.get("APP_USE_MOCK") == "1":  # тесты и демо без данных: мок, ничего не пишем в data/out
+        return mock_api, True
     try:
         from pipeline import api as real  # type: ignore[attr-defined]
         if real.ready():

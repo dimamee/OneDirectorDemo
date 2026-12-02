@@ -1,6 +1,16 @@
 """Тесты интерфейса через AppTest на моке (app/TECH.md, «Как запустить и проверить»)."""
 from __future__ import annotations
 
+import importlib
+import os
+
+os.environ["APP_USE_MOCK"] = "1"  # тесты интерфейса — только на моке, data/out не трогаем (запрос A от 2026-12-03)
+import app.data_api as _data_api  # noqa: E402
+
+if not _data_api.USING_MOCK:
+    importlib.reload(_data_api)
+assert _data_api.USING_MOCK
+
 import re
 from pathlib import Path
 

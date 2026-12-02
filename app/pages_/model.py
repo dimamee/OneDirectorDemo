@@ -8,6 +8,17 @@ import streamlit as st
 
 from app import data_api
 
+TYPES_RU = {"cover": "участие для вида", "rotation": "ротация побед", "market_split": "раздел рынка",
+            "only_own": "только свои в лоте", "perma_loser": "вечный проигравший", "mixed": "смешанная схема"}
+
+
+def _feature_ru() -> dict[str, str]:
+    try:  # подписи признаков на русском — из модели A (только чтение)
+        from pipeline.model import TEXT_RU  # type: ignore[import-not-found]
+        return dict(TEXT_RU)
+    except Exception:
+        return {}
+
 
 @st.cache_data(show_spinner=False)
 def _page() -> dict:
@@ -27,7 +38,7 @@ def render() -> None:
     c[1].metric("Precision@10", f"{m.get('p_at_10', 0):.2f}")
     c[2].metric("Precision@50", f"{m.get('p_at_50', 0):.2f}")
     c[3].metric("Ловушки в топ-50", f"{100 * m.get('trap_rate_top50', 0):.0f} %")
-    types = ", ".join(m.get("holdout_types", [])) or "—"
+    types = ", ".join(TYPES_RU.get(t, t) for t in m.get("holdout_types", [])) or "—"
     st.markdown(f"Метрики — на синтетических схемах, которые модель не видела при обучении (типы: {types}). "
                 "Реальную точность измерим в пилоте на разметке Комитета.")
     st.markdown(f"Обучение: {m.get('n_train', '—')} пар · проверка: {m.get('n_test', '—')} пар.")
@@ -41,10 +52,13 @@ def render() -> None:
         st.subheader("Важность признаков")
         fi = pd.DataFrame(page.get("feature_importance", []))
         if not fi.empty:
-            fi = fi.sort_values("importance", ascending=False)
+            fi = fi.sort_values("importance", ascending=False).head(8)
+            names = _feature_ru()
+            fi["feature"] = fi["feature"].map(lambda f: names.get(f, f))
             st.dataframe(fi.rename(columns={"feature": "Признак", "importance": "Важность"}), hide_index=True,
-                         width="stretch", column_config={"Важность": st.column_config.ProgressColumn(
-                             "Важность", min_value=0.0, max_value=float(fi["importance"].max()), format="%.3f")})
+                         width="stretch", height=39 * (len(fi) + 1) + 4, column_config={"Признак": st.column_config.TextColumn("Признак", width="medium"),
+                                        "Важность": st.column_config.ProgressColumn(
+                             "Важность", min_value=0.0, max_value=float(fi["importance"].max()), format="%.2f", width="medium")})
     st.subheader("Рынки M1")
     mk = page.get("markets", [])
     if mk:

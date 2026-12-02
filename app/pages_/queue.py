@@ -45,8 +45,9 @@ def render() -> None:
             "Оценка модели": st.column_config.ProgressColumn("Оценка модели", min_value=0.0, max_value=1.0, format="%.2f"),
             "№": st.column_config.NumberColumn("№", width="small"),
             "Группа": st.column_config.TextColumn("Группа", width="small"),
-            "Балл правил (0–100)": st.column_config.NumberColumn("Балл правил", width="medium"),
+            "Балл правил (0–100)": st.column_config.NumberColumn("Балл", width="small"),
             "Эпизоды": st.column_config.NumberColumn("Эпизоды", width="small"),
+            "Полоса": st.column_config.TextColumn("Полоса", width="medium"),
         },
     )
     c1, c2 = st.columns([2, 1])
