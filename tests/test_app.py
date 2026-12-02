@@ -63,3 +63,18 @@ def test_complaint_hit_opens_card() -> None:
     assert len(at.button) > 1
     at.button[1].click().run()
     assert at.session_state["page"] == "Карточка группы" and at.session_state["group_id"] == "G03"
+
+
+def test_model_page_metrics() -> None:
+    at = run("Модель")
+    labels = [m.label for m in at.metric]
+    assert labels == ["ROC-AUC", "Precision@10", "Precision@50", "Ловушки в топ-50"]
+
+
+def test_card_feedback_and_retrain() -> None:
+    at = run("Карточка группы")
+    assert any("ЗРУ-1115" in m.value for m in at.markdown)
+    at.button(key="fb_confirmed").click().run()
+    assert any("Подтвердилось" in s.value for s in at.success)
+    at.button(key="retrain").click().run()
+    assert not at.exception and any("→" in s.value for s in at.success)
