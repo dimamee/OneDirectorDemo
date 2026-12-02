@@ -43,3 +43,23 @@ def test_no_forbidden_words() -> None:
         text = f.read_text(encoding="utf-8").lower()
         for w in FORBIDDEN:
             assert not re.search(w, text), f"{w} в {f.name}"
+
+
+def test_complaint_empty_and_missing() -> None:
+    at = run("По жалобе")
+    at.button[0].click().run()
+    assert not at.exception and any("Введите" in w.value for w in at.warning)
+    at.text_input[0].set_value("999999999999")
+    at.button[0].click().run()
+    assert not at.exception and any("Ничего не найдено" in i.value for i in at.info)
+
+
+def test_complaint_hit_opens_card() -> None:
+    from app import mock_api
+    lot = str(int(mock_api.load_group("G03")["lots"]["deal_id"].iloc[0]))
+    at = run("По жалобе")
+    at.text_input[0].set_value(lot)
+    at.button[0].click().run()
+    assert len(at.button) > 1
+    at.button[1].click().run()
+    assert at.session_state["page"] == "Карточка группы" and at.session_state["group_id"] == "G03"
