@@ -155,6 +155,21 @@ def test_generate_gemini_key_in_header(with_key, monkeypatch):
     assert seen["headers"]["x-goog-api-key"] == "test-key"
 
 
+@pytest.mark.parametrize("model,thinking", [("gemini-3.8-flash", True), ("gemini-2.0-flash", False)])
+def test_generate_gemini_thinking_and_thought_parts(with_key, monkeypatch, model, thinking):
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("LLM_MODEL", model)
+    seen = {}
+
+    def fake(url, **kw):
+        seen["config"] = kw["json"]["generationConfig"]
+        return Resp({"candidates": [{"content": {"parts": [{"text": "черновик", "thought": True},
+                                                            {"text": "Фирма A."}]}}]})
+    monkeypatch.setattr(requests, "post", fake)
+    assert llm.generate(SAMPLE_FACTS, "ru") == "Фирма A."
+    assert ("thinkingConfig" in seen["config"]) is thinking
+
+
 # --- api ---
 
 def test_get_brief_demo_mode_no_network(with_key, monkeypatch, isolated):

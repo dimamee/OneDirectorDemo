@@ -25,7 +25,16 @@ SYSTEM = ("Пиши только по фактам из JSON. Не добавл�
           "Не используй слова: картель, сговор установлен, нарушитель, штраф. 5–7 предложений. "
           "Закончи плашкой из disclaimer.")
 LANG = {"ru": "Язык ответа: русский.",
-        "uz": "Javob tili: o'zbek tili, lotin yozuvi. Не используй слова: kartel, jarima, qonunbuzar."}
+        "uz": "Javob tili: o'zbek tili, lotin yozuvi; «Фирма A» → «Firma A». "
+              "Не используй слова: kartel, jarima, qonunbuzar."}
+# Формат — чтобы ответ прошёл check.is_safe: сумма из 10 цифр подряд выглядит как ИНН.
+STYLE = ("Порядок: что найдено → норма из legal_refs для каждого признака (закон, статья) → "
+         "законные объяснения для проверки → плашка. Не делай выводов о нарушении: норму называй "
+         "«норма для проверки», а не «подпадает под»/«нарушает». "
+         "Пиши для инспектора обычными словами, без названий полей JSON (rule_score, model_score и т. п.). "
+         "Числа бери ровно из JSON; суммы пиши с пробелами между разрядами (1 234 567 890), "
+         "дробные — с запятой (0,81). Плашку из disclaimer приведи дословно.")
+GEMINI_THINKING = "low"  # у gemini-3 по умолчанию «думает» дольше таймаута 20 с; minimal не поддерживается
 
 
 def _prompt(facts: dict, lang: str) -> str:
@@ -33,7 +42,7 @@ def _prompt(facts: dict, lang: str) -> str:
     norms = {c: refs[c] for c in refs if c not in ("disclaimer", "_note")
              and c in {str(s.get("code")) for s in facts.get("signals") or [] if isinstance(s, dict)}}
     payload = {"facts": facts, "legal_refs": norms, "disclaimer": refs["disclaimer"][lang]}
-    return f"{LANG[lang]}\n\n{json.dumps(payload, ensure_ascii=False)}"
+    return f"{LANG[lang]} {STYLE}\n\n{json.dumps(payload, ensure_ascii=False)}"
 
 
 def _has_personal_ids(facts: dict) -> bool:
@@ -53,13 +62,17 @@ def _strings(o: object) -> list[str]:
 
 def _call(provider: str, key: str, model: str, user: str) -> str:
     if provider == "gemini":
+        config: dict = {"temperature": 0.2}
+        if model.startswith("gemini-3"):
+            config["thinkingConfig"] = {"thinkingLevel": GEMINI_THINKING}
         r = requests.post(GEMINI_URL.format(model=model), timeout=TIMEOUT,
                           headers={"x-goog-api-key": key, "Content-Type": "application/json"},
                           json={"system_instruction": {"parts": [{"text": SYSTEM}]},
                                 "contents": [{"role": "user", "parts": [{"text": user}]}],
-                                "generationConfig": {"temperature": 0.2}})
+                                "generationConfig": config})
         r.raise_for_status()
-        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        parts = r.json()["candidates"][0]["content"]["parts"]
+        return "".join(p.get("text", "") for p in parts if not p.get("thought"))
     r = requests.post(GROQ_URL, timeout=TIMEOUT, headers={"Authorization": f"Bearer {key}"},
                       json={"model": model, "temperature": 0.2,
                             "messages": [{"role": "system", "content": SYSTEM},

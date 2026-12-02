@@ -73,3 +73,9 @@
   3. Сверить на lex.uz нормы и uz-тексты (title_uz, плашка, uz-шаблон) — docs/requests/B.md.
   4. В .env: LLM_API_KEY и LLM_MODEL (LLM_PROVIDER=groq|gemini), DEMO_MODE=0.
 - Ждёт утра (Шаг 4): архив data/out/ от A → `python -m brief.build --top 10` с интернетом → проверить 2–3 справки → кэш для демо; реестр stat.uz — ручная работа.
+
+### 2026-12-02 22:38 · B · LLM подключён (по просьбе человека)
+- Ключ Gemini взят из ~/Developer/nashriyot/translations/.env (GEMINI_API_KEY) → .env этого worktree и основной копии: LLM_PROVIDER=gemini, LLM_MODEL=gemini-3.8-flash, DEMO_MODE=0. .env в git не попадает (.gitignore).
+- Проблема: с настройками по умолчанию gemini-3.8-flash «думал» дольше 20 с → 4/4 ReadTimeout → шаблон. Решение: thinkingLevel=low (minimal модель не поддерживает) — ~4 с на вызов.
+- Проблема: модель писала сумму 1234567890 (похоже на ИНН) и названия полей JSON → добавил в user-сообщение инструкции формата (STYLE); системный промпт B не менял.
+- Проверка: образец фактов → source=llm ru/uz, оба прошли is_safe, 8,9 с на справку; pytest tests/ 90 passed.
