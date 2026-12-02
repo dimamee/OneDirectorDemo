@@ -2,28 +2,42 @@
 Владелец: A, Dilmurod Yorqinov · обновлено: 2026-12-02
 
 ## Назначение
-Превращает выгрузку etender (DealsList) в `data/out/deals.parquet` по контракту §6. Дальше — скрапер 24 мес. и участники лотов.
+Собирает сделки (`deals.parquet`) и участников, включая проигравших (`bids.parquet`), из публичного API etender по контракту §6.
 
 ## Вход → выход
-`tests/fixtures/etender_deals_1000.sql` → `data/out/deals.parquet`: deal_id, lot_url, customer_inn, customer_name, title, date, start_price, contract_sum, winner_inn, n_participants + доп.: currency, trade_id, deal_status.
+- `scraper/deals.py`: `POST apietender.uzex.uz/api/common/DealsList` → `data/out/deals.parquet`: deal_id, lot_url, customer_inn, customer_name, title, date, start_price, contract_sum, winner_inn, n_participants + доп.: winner_name, currency, trade_id, deal_status.
+- `scraper/bids.py`: `GET /api/Common/GetCriteriaFiles/{trade_id}` → `data/out/bids.parquet`: deal_id, firm_inn, firm_name, is_winner + доп.: inn_known.
+- `scraper/load_sql.py`: офлайн-запасной вариант из `tests/fixtures/etender_deals_1000.sql` (1000 сделок); его `map_raw` — общий маппинг колонок.
 
 ## Что использовали и почему
 | Компонент | Библиотека / метод | Ключевые параметры | Почему так (и что отвергли) |
 |---|---|---|---|
-| Чтение SQL | `sqlite3` (stdlib), `:memory:` + `executescript` | таблица `etender_deals` | Без лишних зависимостей; DuckDB отвергнут |
-| Маппинг | `lot_url`=`https://etender.uzex.uz/lot/{trade_id}`; `title`=`category_name`; `date`=`deal_date`; `start_price`=`start_cost`; `contract_sum`=`deal_cost`; `winner_inn`=`provider_inn`; `n_participants`=`participants_count` | ИНН — строки | Суммы не в сумах не конвертируем (колонка `currency`, агрегируем только «Сум») |
+| DealsList | `requests`, тело `{"From","To","currencyId":null,"System_Id":0}` | окно 200 строк, шаг 199 (нахлёст в 1 строку), 1 запрос/с, новые → старые, стоп при дате старше 183 дней от свежей или при 10 000 сделок | Одно окно без нахлёста теряет строку на каждом стыке (проверено: пропуски rn 200, 400, 600). 24 мес. не нужны: ~25 тыс. сделок за 6 мес. нам не по силам, берём свежие |
+| Кэш | `data/cache/deals/*.json`, `data/cache/bids/{deal_id}.json` | повторный запуск пропускает готовое | Продолжение с места обрыва, `DEMO_MODE=1` не ходит в сеть |
+| Участники | `GetCriteriaFiles` (то же, что открывает кнопка «Ishtirokchilar») | только сделки с `n_participants ≥ 2`, новые → старые | `GetProposalUsers` на завершённых сделках отдаёт `[]`. `GetCriteriaFiles` отдаёт названия всех участников, **ИНН в ответе нет** |
+| ИНН участников | сопоставление по нормализованному названию с победителями из `deals` (`winner_name`→`winner_inn`) | нет совпадения → `firm_inn = "nm:" + sha1(название)[:12]`, `inn_known=False` | Стабильный ключ вместо ИНН; реестровые связи (директор/адрес) для таких фирм недоступны |
+| Вежливость | `User-Agent: OneDirector-research/...`, ретрай 5/15/45 с на сеть и 5xx, **401/403/429 — немедленный стоп** | `SCRAPER_ENABLED=false` отключает сеть | `docs/scraping-policy.md` §3 |
 
 ## Как запустить и проверить
-`python -m scraper.load_sql` · `python -m scraper.load_sql --selfcheck` · `pytest -q tests/test_scraper.py`
+```bash
+python -m scraper.deals                 # ≈ 2 мин, ~46 запросов
+python -m scraper.deals --selfcheck     # разбор страницы из кэша
+python -m scraper.bids --max 3000       # ≈ 50 мин при 1 запр./с; можно прервать и запустить снова
+python -m scraper.bids --compile        # только собрать bids.parquet из кэша
+pytest -q tests/test_scraper.py
+```
 
 ## Результаты / метрики
-Фикстура: 1000 сделок, 12.11–02.12.2026, 343 заказчика, 583 поставщика, 35 без победителя (NULL), 22 сделки не в сумах. Только победители — проигравших нет, поэтому нужен `GetProposalUsers`.
+- `deals.parquet` (прогон 2026-12-02): 9 099 сделок, 03.06.2026–02.12.2026, 1 312 заказчиков, 3 155 победителей, 209 без победителя, 304 не в сумах. Пропусков `rn` нет.
+- `bids.parquet`: проба на 30 сделках — 91 строка, 55 фирм, ИНН известен у 82 %, у каждой сделки отмечен ровно один победитель. Полный прогон — см. «Статус».
 
 ## Ограничения и известные проблемы
-- `lot_url` (`/lot/{trade_id}`) проверен 2026-12-02 в браузере: страница лота 526911 открывается без входа.
-- `GetProposalUsers/{trade_id}` на завершённых сделках (526911, 526893, 520000; по 2 участника в выгрузке) вернул 200 и `[]`; страница лота участников не показывает и этот метод не вызывает (грузит `GetTrade/{id}/0`). ИНН участников пока не подтверждены — запасной путь: попап «Ishtirokchilar».
-- Нет проигравших участников → `bids.parquet` пока не собрать.
+- В ответе нет ИНН проигравших: у фирм, ни разу не бывших победителем в выгрузке, ключ `nm:...`. Реестр по ним не проверить.
+- 6 месяцев — это ~25 тыс. сделок; берём 9 099 (потолок 10 000 по заданию). Участников — по ≤ 3 000 свежих сделок с ≥ 2 участниками, так что история пар короче 6 мес.
+- `founder` / `beneficiary` в DealsList у проверенных строк пустые — не используем.
+- Суммы не в сумах не конвертируем (колонка `currency`).
+- `lot_url` (`/lot/{trade_id}`) проверен в браузере 2026-12-02: страница лота 526911 открывается без входа.
 
 ## Статус шагов
 - Шаг 0 — готово (load_sql, тесты).
-- Шаг 1 (DealsList 24 мес., GetProposalUsers) — не начат.
+- Шаг 1 — `deals.py` готово (9 099 сделок); `bids.py` готово, сбор запущен 2026-12-02 (`--max 3000`), итог ниже после завершения.
