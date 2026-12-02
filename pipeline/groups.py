@@ -99,7 +99,7 @@ def _text(code: str, r: pd.Series, al: dict[str, str]) -> tuple[str, list]:
         win, lose = (A, B) if r["wins_a"] >= r["wins_b"] else (B, A)
         w = int(max(r["wins_a"], r["wins_b"]))
         sh = r["share_b_with_a"] if r["wins_a"] >= r["wins_b"] else r["share_a_with_b"]
-        return f"{lose} уступала {win.replace('Фирма', 'Фирме')} в {w} из {n} общих эпизодов; {round(sh * 100)} % участий {lose} — вместе с {win}", [w, n]
+        return f"{lose} уступала {win.replace('Фирма', 'Фирме')} в {w} из {n} общих эпизодов; {round(sh * 100)} % участий {gen(lose)} — вместе с {win.replace('Фирма', 'Фирмой')}", [w, n]
     if code == "H1":
         return f"{A} и {B} встречаются вместе в {n} эпизодах — примерно в {round(float(r['lift']), 1)} раза чаще ожидаемого на этом рынке", [n, round(float(r["lift"]), 1)]
     if code == "H3":
