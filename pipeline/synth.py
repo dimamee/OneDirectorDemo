@@ -25,7 +25,7 @@ class Gen:
         self.bids: list[dict] = []
         self.reg: list[dict] = []
         self.groups: list[tuple[str, str, list[str]]] = []  # (synth_type, key, firms)
-        self.nf = self.nc = self.nd = 0
+        self.nf = self.nc = self.nd = self.rr = 0
 
     def firm(self) -> str:
         self.nf += 1
@@ -86,8 +86,10 @@ class Gen:
         r, key = self.rng, f"{typ}_{k}"
         n = {"cover": 3, "rotation": 4, "market_split": 3, "only_own": 2, "perma_loser": 2, "mixed": 4}[typ]
         fs = self.firms(n)
-        title = CATS[k % len(CATS)]
-        c = self.customer()
+        cs_all = list(self.pools)
+        self.rr += 1
+        c = cs_all[(self.rr * 7) % len(cs_all)]
+        title = self.cats[c]
         if typ == "cover":
             m = int(r.integers(10, 15))
             for i in range(m):
@@ -98,7 +100,7 @@ class Gen:
                 parts = [f for f in fs if f == fs[i % n] or r.random() > 0.15]
                 self.lot(c, self.date(i, m), self.outsider(parts, 0.15), fs[i % n], title)
         elif typ == "market_split":
-            cs = [c, self.customer(), self.customer()]
+            cs = [c, cs_all[(self.rr * 7 + 1) % len(cs_all)], cs_all[(self.rr * 7 + 2) % len(cs_all)]]
             for j, cu in enumerate(cs):
                 for i in range(4):
                     self.lot(cu, self.date(i * 3 + j, 12), self.outsider(fs, 0.1), fs[j], title)
@@ -164,8 +166,10 @@ class Gen:
         elif typ == "namesakes":
             fs = self.firms(2)
             self.link(fs[0], fs[1], key, confirmed=False)  # совпадение только по ФИО → P1'
-            for i in range(5):
-                self.lot(c, self.date(i, 5), self.outsider(list(fs), 1.0), fs[i % 2], title)
+            for i in range(5):   # встречаются в обычных лотах, победитель случайный — поведения нет
+                pc = list(self.pools)[(k * 5 + i) % len(self.pools)]
+                parts = list(dict.fromkeys(list(fs) + [str(x) for x in r.choice(self.pools[pc], size=2, replace=False)]))
+                self.lot(pc, self.date(i, 5), parts, parts[int(r.integers(len(parts)))], self.cats[pc])
         elif typ == "series":
             fs = self.firms(3)
             d = self.date(int(r.integers(0, 20)), 20)
