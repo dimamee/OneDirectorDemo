@@ -102,3 +102,32 @@ def test_api_failure_shows_message(monkeypatch: pytest.MonkeyPatch) -> None:
     at = run("Очередь недели")
     assert any("Не удалось" in e.value for e in at.error)
     st.cache_data.clear()
+
+
+def test_incomplete_real_data(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Реальный API может отдать неполные данные — экраны не падают."""
+    import pandas as pd
+    import streamlit as st
+
+    from app import data_api, mock_api
+
+    def partial_group(gid: str) -> dict:
+        g = dict(mock_api.load_group("G01"))
+        for k in ["shap_top3", "market", "discount_context", "legal_explanations", "facts"]:
+            g.pop(k)
+        g["lots"] = g["lots"].drop(columns=["winner_name"])
+        g["group"] = {**g["group"], "model_score": float("nan")}
+        return g
+
+    def nan_queue(n: int = 10) -> pd.DataFrame:
+        q = mock_api.load_queue(n).copy()
+        q.loc[0, "model_score"] = float("nan")
+        q.loc[1, "sum_at_risk"] = float("nan")
+        return q
+
+    st.cache_data.clear()
+    monkeypatch.setattr(data_api, "load_group", partial_group)
+    monkeypatch.setattr(data_api, "load_queue", nan_queue)
+    for page in PAGES:
+        assert not run(page).exception, page
+    st.cache_data.clear()

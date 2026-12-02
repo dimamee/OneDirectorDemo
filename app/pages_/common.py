@@ -3,6 +3,7 @@
 """
 from __future__ import annotations
 
+import pandas as pd
 import streamlit as st
 
 from app import data_api
@@ -57,3 +58,18 @@ def load_group_safe(group_id: str) -> dict | None:
     except Exception:
         st.error("Не удалось загрузить данные группы. Попробуйте другую группу или обновите страницу.")
         return None
+
+
+def col(df: pd.DataFrame, name: str, default: object = None) -> pd.Series:
+    """Колонка df или столбец default — интерфейс не падает, если в данных нет поля."""
+    if name in df.columns:
+        return df[name]
+    return pd.Series([default] * len(df), index=df.index, dtype=object)
+
+
+def section(fn, *args: object) -> None:
+    """Один блок карточки упал — остальные показываются."""
+    try:
+        fn(*args)
+    except Exception:
+        st.warning("Этот блок не удалось показать: в данных нет нужных полей.")

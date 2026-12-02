@@ -27,7 +27,10 @@ def main() -> None:
         st.markdown("## Очередь проверок · etender")
         choice = st.radio("Раздел", list(PAGES), key="page", label_visibility="collapsed")
     mock_banner(data_api.USING_MOCK)
-    PAGES[choice]()
+    try:
+        PAGES[choice]()
+    except Exception:  # демо не должно показывать traceback
+        st.error("Не удалось показать этот раздел. Обновите страницу или выберите другой раздел.")
 
 
 main()

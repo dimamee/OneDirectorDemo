@@ -8,10 +8,11 @@ import html
 import json
 import re
 
+import pandas as pd
 import streamlit as st
 
 from app import data_api
-from app.pages_.common import group_picker, load_group_safe
+from app.pages_.common import group_picker, load_group_safe, section
 from app.ui import BAND_COLORS, band_badge, disclaimer, money, pct
 
 FEEDBACK = [("Подтвердилось", "confirmed", "primary"), ("Ложная тревога", "false_alarm", "secondary"),
@@ -26,36 +27,45 @@ div[data-testid="stHorizontalBlock"]:has(.od-fb) button { min-height: 64px; font
 
 
 def graph_html(g: dict) -> str:
+    import networkx as nx
     from pyvis.network import Network
 
-    net = Network(height="460px", width="100%", bgcolor="#FFFFFF", font_color="#0B1220", cdn_resources="in_line")
-    for _, f in g["firms"].iterrows():
-        net.add_node(str(f["firm_inn"]), label=str(f["firm_name"]), title=str(f["alias"]), shape="dot", size=34,
-                     color="#1554F6", font={"size": 20, "face": "sans-serif", "color": "#0B1220"})
-    for e in g["edges"]:
-        color = BAND_COLORS.get(e["band"], ("#9AA4B2", ""))[0]
-        net.add_edge(str(e["a"]), str(e["b"]), width=max(2, int(e["rule_score"]) / 8), color=color,
-                     title=f"{e['label']}: {e['rule_score']} · {e['band']}")
+    firms = g.get("firms", pd.DataFrame(columns=["firm_inn"]))
+    edges = g.get("edges", [])
+    # раскладка считается в Python (seed=42) — граф статичный, не «дёргается», одинаковый на каждом показе
+    gx = nx.Graph()
+    gx.add_nodes_from(str(i) for i in firms["firm_inn"])
+    gx.add_edges_from((str(e["a"]), str(e["b"])) for e in edges)
+    pos = nx.circular_layout(gx) if gx.number_of_nodes() <= 5 else nx.spring_layout(gx, seed=42)
+    net = Network(height="440px", width="100%", bgcolor="#FFFFFF", font_color="#0B1220", cdn_resources="in_line")
+    for _, f in firms.iterrows():
+        inn = str(f["firm_inn"])
+        x, y = pos.get(inn, (0.0, 0.0))
+        net.add_node(inn, label=str(f.get("firm_name", inn)), title=str(f.get("alias", "")), shape="dot", size=30,
+                     x=float(x) * 140, y=float(y) * 120, physics=False, color="#1554F6",
+                     font={"size": 22, "face": "sans-serif", "color": "#0B1220", "strokeWidth": 4, "strokeColor": "#FFFFFF"})
+    for e in edges:
+        color = BAND_COLORS.get(e.get("band", ""), ("#9AA4B2", ""))[0]
+        net.add_edge(str(e["a"]), str(e["b"]), width=max(2, int(e.get("rule_score", 0)) / 8), color=color,
+                     title=f"{e.get('label', '')}: {e.get('rule_score', '')} · {e.get('band', '')}")
     net.set_options(json.dumps({
-        "physics": {"enabled": True, "solver": "forceAtlas2Based",
-                    "forceAtlas2Based": {"gravitationalConstant": -90, "springLength": 120},
-                    "stabilization": {"enabled": True, "iterations": 400, "fit": True},
-                    "minVelocity": 1.5},
-        "interaction": {"dragNodes": True, "zoomView": False, "hover": True},
+        "physics": {"enabled": False},
+        "interaction": {"dragNodes": True, "zoomView": False, "dragView": False, "hover": True},
         "edges": {"smooth": False},
     }))
     page = net.generate_html(notebook=False)
     # внешние ссылки шаблона pyvis (bootstrap CDN, node_modules) не нужны: vis встроен inline, сеть не трогаем
     page = re.sub(r'<link[^>]*href="(?:https?:|\.\./)[^"]*"[^>]*>', "", page)
     page = re.sub(r'<script[^>]*src="(?:https?:|\.\./)[^"]*"[^>]*>\s*</script>', "", page)
-    # после стабилизации физику выключаем, чтобы граф не «дёргался»
-    return page.replace("return network;", "network.once('stabilizationIterationsDone', function(){network.setOptions({physics:false});});\n                  return network;", 1)
+    # запас по краям, чтобы подписи крайних фирм не обрезались
+    return page.replace("return network;", "network.moveTo({position: {x: 0, y: 0}, scale: 1});\n                  return network;", 1)
 
 
 def pairs_table(g: dict) -> None:
-    names = dict(zip(g["firms"]["firm_inn"], g["firms"]["firm_name"]))
-    rows = [{"Пара": f"{names.get(e['a'], e['a'])} — {names.get(e['b'], e['b'])}", "Балл": e["rule_score"],
-             "Полоса": e["band"]} for e in g["edges"]]
+    firms = g.get("firms", pd.DataFrame(columns=["firm_inn", "firm_name"]))
+    names = dict(zip(firms.get("firm_inn", []), firms.get("firm_name", [])))
+    rows = [{"Пара": f"{names.get(e['a'], e['a'])} — {names.get(e['b'], e['b'])}", "Балл": e.get("rule_score"),
+             "Полоса": e.get("band")} for e in g.get("edges", [])]
     st.dataframe(rows, hide_index=True, width="stretch")
 
 
@@ -65,23 +75,27 @@ def section_graph(g: dict) -> None:
         st.iframe(graph_html(g), height=480)
     except Exception:
         pairs_table(g)
-    st.markdown(" ".join(f"{band_badge(b)}" for b in sorted({e['band'] for e in g["edges"]},
-                key=list(BAND_COLORS).index)) + " — цвет линии; толщина — балл пары", unsafe_allow_html=True)
+    if not g.get("edges"):
+        return
+    st.markdown(" ".join(f"{band_badge(b)}" for b in sorted({e.get('band', '') for e in g["edges"]},
+                key=lambda b: list(BAND_COLORS).index(b) if b in BAND_COLORS else 9)) + " — цвет линии; толщина — балл пары", unsafe_allow_html=True)
 
 
 def section_signals(g: dict) -> None:
     st.subheader("Что найдено")
-    if not g["signals"]:
+    if not g.get("signals"):
         st.write("Признаков нет.")
-    for s in g["signals"]:
-        st.markdown(f"**{html.escape(s['code'])}** · {html.escape(s['text_ru'])}  \n"
+    for s in g.get("signals", []):
+        st.markdown(f"**{html.escape(str(s.get('code', '')))}** · {html.escape(str(s.get('text_ru', '')))}  \n"
                     f'<span class="od-law">{html.escape(s.get("law", ""))}</span>', unsafe_allow_html=True)
     st.subheader("Почему модель так считает")
-    shap = g["shap_top3"]
+    shap = g.get("shap_top3") or []
+    if not shap:
+        st.write("Объяснение модели пока недоступно.")
     top = max([abs(float(s["value"])) for s in shap] or [1.0]) or 1.0
     for s in shap:
         word = "повышает" if s.get("effect", "+") == "+" else "понижает"
-        st.markdown(f"{html.escape(s['text_ru'])} — **{word}** ({float(s['value']):.2f})")
+        st.markdown(f"{html.escape(str(s.get('text_ru', s.get('feature', ''))))} — **{word}** ({float(s['value']):.2f})")
         st.progress(min(1.0, abs(float(s["value"])) / top))
 
 
@@ -92,7 +106,7 @@ def section_context(g: dict) -> None:
     st.subheader("Возможные законные объяснения")
     st.write("Отметьте, что проверили:")
     for i, item in enumerate(g.get("legal_explanations", [])):
-        st.checkbox(item, key=f"legal_{g['group']['group_id']}_{i}")
+        st.checkbox(item, key=f"legal_{g['group'].get('group_id', '')}_{i}")
     d = g.get("discount_context") or {}
     st.markdown(
         f'<div class="od-context"><b>Контекст (не признак) — баллов не даёт.</b><br>'
@@ -102,7 +116,7 @@ def section_context(g: dict) -> None:
 
 def section_brief(g: dict) -> None:
     st.subheader("Справка")
-    gid = g["group"]["group_id"]
+    gid = g["group"].get("group_id", "")
     try:
         brief = data_api.get_brief(gid, g.get("facts"))
     except Exception:
@@ -158,6 +172,14 @@ def section_retrain() -> None:
         c[2].metric("Precision@50", f"{met.get('p_at_50', 0):.2f}")
 
 
+def _num(x: object, fmt: str) -> str:
+    try:
+        v = float(x)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return "—"
+    return "—" if v != v else fmt.format(v)
+
+
 def render() -> None:
     gid = group_picker()
     if not gid:
@@ -168,19 +190,19 @@ def render() -> None:
     if g is None:
         return
     grp = g["group"]
-    st.markdown(f"# Группа {html.escape(gid)} &nbsp; {band_badge(grp['band'])}", unsafe_allow_html=True)
+    st.markdown(f"# Группа {html.escape(gid)} &nbsp; {band_badge(str(grp.get('band', '')))}", unsafe_allow_html=True)
     c = st.columns(3)
-    c[0].metric("Балл правил", f"{int(grp['rule_score'])} из 100")
-    c[1].metric("Оценка модели", f"{float(grp['model_score']):.2f}")
-    c[2].metric("Сумма под риском", money(grp["sum_at_risk"]))
+    c[0].metric("Балл правил", f"{_num(grp.get('rule_score'), '{:.0f}')} из 100")
+    c[1].metric("Оценка модели", _num(grp.get("model_score"), "{:.2f}"))
+    c[2].metric("Сумма под риском", money(grp.get("sum_at_risk")))
     disclaimer()
     left, right = st.columns(2, gap="large")
     with left:
-        section_graph(g)
+        section(section_graph, g)
     with right:
-        section_signals(g)
-    section_context(g)
-    section_brief(g)
-    section_feedback(gid)
+        section(section_signals, g)
+    section(section_context, g)
+    section(section_brief, g)
+    section(section_feedback, gid)
     st.divider()
-    section_retrain()
+    section(section_retrain)

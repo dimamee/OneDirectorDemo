@@ -6,18 +6,21 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from app.pages_.common import group_picker, load_group_safe
+from app.pages_.common import col, group_picker, load_group_safe
 from app.ui import money
 
 
 def table(lots: pd.DataFrame) -> pd.DataFrame:
+    url = col(lots, "lot_url")
+    if url.isna().all() and "deal_id" in lots.columns:
+        url = "https://etender.uzex.uz/lot/" + lots["deal_id"].astype(str)
     return pd.DataFrame({
-        "№ лота": lots["lot_url"].astype(str),
-        "Заказчик": lots["customer_name"].astype(str),
-        "Дата": pd.to_datetime(lots["date"]).dt.strftime("%d.%m.%Y"),
-        "Стартовая цена": lots["start_price"].map(money),
-        "Сумма договора": lots["contract_sum"].map(money),
-        "Победитель": lots["winner_name"].fillna("—").astype(str),
+        "№ лота": url.fillna("").astype(str),
+        "Заказчик": col(lots, "customer_name", "—").fillna("—").astype(str),
+        "Дата": pd.to_datetime(col(lots, "date"), errors="coerce").dt.strftime("%d.%m.%Y").fillna("—"),
+        "Стартовая цена": col(lots, "start_price").map(money),
+        "Сумма договора": col(lots, "contract_sum").map(money),
+        "Победитель": col(lots, "winner_name", "—").fillna("—").astype(str),
     })
 
 

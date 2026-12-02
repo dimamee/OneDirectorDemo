@@ -6,23 +6,24 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from app.pages_.common import cached_queue, open_card
+from app.pages_.common import cached_queue, col, open_card
 from app.ui import money
 
 STATUS_RU = {"queue": "В очереди", "reserve": "Резерв", "watch": "Наблюдение"}
 
 
 def table(q: pd.DataFrame) -> pd.DataFrame:
+    num = lambda name: pd.to_numeric(col(q, name), errors="coerce")  # noqa: E731
     return pd.DataFrame({
-        "№": q["rank"].astype(int),
-        "Группа": q["group_id"].astype(str),
-        "Балл правил (0–100)": q["rule_score"].astype(int),
-        "Полоса": q["band"].astype(str),
-        "Оценка модели": q["model_score"].astype(float),
-        "Признаки": q["families"].astype(str),
-        "Эпизоды": q["n_episodes"].astype(int),
-        "Сумма под риском": q["sum_at_risk"].map(money),
-        "Статус": q["status"].map(lambda s: STATUS_RU.get(s, s)),
+        "№": num("rank").fillna(pd.Series(range(1, len(q) + 1), index=q.index)).astype(int),
+        "Группа": col(q, "group_id", "—").astype(str),
+        "Балл правил (0–100)": num("rule_score").fillna(0).round().astype(int),
+        "Полоса": col(q, "band", "—").fillna("—").astype(str),
+        "Оценка модели": num("model_score"),
+        "Признаки": col(q, "families", "—").fillna("—").astype(str),
+        "Эпизоды": num("n_episodes").fillna(0).astype(int),
+        "Сумма под риском": col(q, "sum_at_risk").map(money),
+        "Статус": col(q, "status", "").map(lambda s: STATUS_RU.get(s, s or "—")),
     })
 
 
