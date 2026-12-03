@@ -23,7 +23,7 @@ from sklearn.preprocessing import Normalizer
 import contracts
 
 SEED = 42
-KS_FULL = (30, 40, 50, 60)          # сетка k для реальных данных (спека)
+KS_FULL = (30, 40, 60, 80, 100, 120)  # сетка k для реальных данных (решение A 2026-12-03: плато silhouette с 120)
 KS_SMALL = (3, 5, 8, 10)            # мало уникальных названий (< 600) — иначе темы дробятся
 SMALL_N = 600
 SIL_SAMPLE = 5000
@@ -120,7 +120,7 @@ def _keywords(texts: list[str], labels: np.ndarray, top: int = 5) -> dict[int, l
 
 def fit_markets(deals: pd.DataFrame, ks: tuple[int, ...] | None = None) -> tuple[pd.DataFrame, dict]:
     """deals[deal_id, title] → (DataFrame[deal_id, market_id], meta по контракту markets_meta.json).
-    ks — своя сетка k (для тестов); по умолчанию 30/40/50/60, а при < 600 уникальных названий 3/5/8/10.
+    ks — своя сетка k (для тестов); по умолчанию 30/40/60/80/100/120, а при < 600 уникальных названий 3/5/8/10.
     """
     d = deals[["deal_id", "title"]].copy()
     d["deal_id"] = d["deal_id"].astype("int64")
