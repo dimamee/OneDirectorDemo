@@ -12,7 +12,7 @@ import requests
 from dotenv import load_dotenv
 
 import contracts
-from brief.template import load_refs
+from brief.template import BAND_UZ, EXPL_UZ, load_refs
 
 load_dotenv(contracts.ROOT / ".env", override=False)
 
@@ -28,7 +28,8 @@ LANG = {"ru": "Язык ответа: русский.",
         "uz": "Javob tili: o'zbek tili, lotin yozuvi; «Фирма A» → «Firma A». "
               "Не используй слова: kartel, jarima, qonunbuzar."}
 # Формат — чтобы ответ прошёл check.is_safe: сумма из 10 цифр подряд выглядит как ИНН.
-STYLE = ("Порядок: что найдено → норма из legal_refs для каждого признака (закон, статья) → "
+STYLE = ("Порядок: что найдено → норма из legal_refs для каждого признака полностью: закон, статья "
+         "и часть, если part задан (ЗРУ-850, ст. 19 ч. 2) → "
          "законные объяснения для проверки → плашка. Не делай выводов о нарушении: норму называй "
          "«норма для проверки», а не «подпадает под»/«нарушает». "
          "Пиши для инспектора обычными словами, без названий полей JSON (rule_score, model_score и т. п.). "
@@ -41,6 +42,9 @@ def _prompt(facts: dict, lang: str) -> str:
     refs = load_refs()
     norms = {c: refs[c] for c in refs if c not in ("disclaimer", "_note")
              and c in {str(s.get("code")) for s in facts.get("signals") or [] if isinstance(s, dict)}}
+    if lang == "uz":  # иначе модель оставляет «субподряд», «загрузка мощностей» по-русски (было в G07)
+        facts = {**facts, "band": BAND_UZ.get(facts.get("band"), facts.get("band")),
+                 "legal_explanations": [EXPL_UZ.get(str(x), x) for x in facts.get("legal_explanations") or []]}
     payload = {"facts": facts, "legal_refs": norms, "disclaimer": refs["disclaimer"][lang]}
     return f"{LANG[lang]} {STYLE}\n\n{json.dumps(payload, ensure_ascii=False)}"
 

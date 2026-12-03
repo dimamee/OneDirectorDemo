@@ -145,6 +145,13 @@ def test_no_llm_under_pytest_without_opt_in(monkeypatch):
     assert llm.generate(SAMPLE_FACTS, "ru") is None       # requests.post не вызван (иначе AssertionError)
 
 
+def test_uz_prompt_has_uzbek_explanations_and_band():
+    p = llm._prompt(SAMPLE_FACTS, "uz")
+    assert "tor bozor" in p and "subpudrat" in p and "Tekshirish talab etiladi" in p
+    assert "узкий рынок" not in p and "субподряд" not in p
+    assert "узкий рынок" in llm._prompt(SAMPLE_FACTS, "ru")       # ru — без изменений
+
+
 def test_generate_refuses_inn_in_facts(with_key):
     assert llm.generate({**SAMPLE_FACTS, "firms": ["305123456"]}, "ru") is None
 
