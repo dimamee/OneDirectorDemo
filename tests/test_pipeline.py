@@ -1,6 +1,7 @@
 """Полный прогон на малой синтетике во временной папке + контракт API (§6)."""
 import json
 import re
+import os
 import time
 
 import pandas as pd
@@ -12,6 +13,7 @@ import contracts
 @pytest.fixture(scope="module")
 def out(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("out")
+    os.environ["DEMO_MODE"] = "1"          # без сети и LLM (CLAUDE.md §4)
     import pipeline.api, pipeline.groups, pipeline.model, pipeline.pairs, run_pipeline
     mods = [contracts, pipeline.api, pipeline.groups, pipeline.model, pipeline.pairs, run_pipeline]
     old = [m.OUT for m in mods]
