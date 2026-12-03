@@ -7,7 +7,8 @@ import pandas as pd
 import streamlit as st
 
 from app import data_api
-from app.pages_.common import open_card
+from app.pages_.common import open_card, section
+from app.pages_.supplier import section_supplier_by_inn
 from app.ui import band_badge
 
 
@@ -24,6 +25,8 @@ def render() -> None:
     if not q:
         st.warning("Введите номер лота или ИНН.")
         return
+    if q.isdigit() and len(q) >= 9:  # похоже на ИНН — сначала индекс поставщика, если фирма есть
+        section(section_supplier_by_inn, q)
     try:
         res = data_api.search(q)
     except Exception:

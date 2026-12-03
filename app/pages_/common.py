@@ -25,6 +25,11 @@ def cached_queue(n: int) -> "object":
     return data_api.load_queue(n)
 
 
+@st.cache_data(show_spinner=False)
+def cached_supplier(inn: str) -> dict | None:
+    return data_api.load_supplier(inn)
+
+
 def current_group_id() -> str | None:
     gid = st.session_state.get("group_id")
     if gid:

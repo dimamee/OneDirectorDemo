@@ -44,6 +44,13 @@ retrain = api.retrain
 load_model_page = api.load_model_page
 
 
+def _no_supplier(inn: str) -> dict | None:
+    return None
+
+
+load_supplier = getattr(api, "load_supplier", _no_supplier)  # старый pipeline.api без индекса — блок покажет «нет данных»
+
+
 def selfcheck() -> None:
     q = load_queue(10)
     g = load_group(q["group_id"].iloc[0])

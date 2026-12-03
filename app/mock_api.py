@@ -133,6 +133,49 @@ def _build() -> dict[str, dict]:
 _GROUPS = _build()
 
 
+def _build_suppliers() -> dict[str, dict | None]:
+    """Индекс поставщика для всех фирм мока: по кругу высокий / средний / «недостаточно данных» / нет фирмы / низкий."""
+    rng = random.Random(SEED + 1)
+    kinds = ["high", "mid", "few", "none", "low"]
+    out: dict[str, dict | None] = {}
+    i = 0
+    for gid in _GROUPS:
+        d = _GROUPS[gid]
+        for _, f in d["firms"].iterrows():
+            kind, inn, name = kinds[i % len(kinds)], str(f["firm_inn"]), str(f["firm_name"])
+            i += 1
+            if kind == "none":
+                out[inn] = None
+                continue
+            partner = next((p for p in d["firms"]["firm_name"] if p != name), "Sharq Med Servis MChJ")
+            if kind == "few":
+                n_part, wins, S, band, conf = 2, 0, None, None, "недостаточно данных"
+            else:
+                n_part = rng.randint(14, 40)
+                wins = rng.randint(1, 5)
+                S, band, conf = {"high": (78.0, "высокий", "нормальная"), "mid": (52.0, "средний", "низкая"),
+                                 "low": (18.0, "низкий", "нормальная")}[kind]
+            n_loss = n_part - wins
+            k = n_loss - 1 if kind == "high" else max(0, n_loss // 3)
+            co = k + 2
+            feats = {f"f{j}": (None if S is None else round(rng.uniform(0.0, 1.0), 2)) for j in range(1, 9)}
+            expl = None
+            if S is not None and kind != "low":
+                expl = {"ru": f"Участвовал в {n_part} лотах, выиграл {wins}. В {k} из {n_loss} проигрышей победила одна и та же "
+                              f"фирма «{partner}» (общих лотов: {co}). Признак участия «для вида» (ЗРУ-850, ст. 29). Требует проверки.",
+                        "uz": f"{n_part} ta lotda ishtirok etdi, {wins} tasida g'olib bo'ldi. {n_loss} ta yutqazishning {k} tasida bir xil "
+                              f"firma «{partner}» g'olib bo'ldi (umumiy lotlar: {co}). «Ko'rinish uchun» ishtirok belgisi "
+                              f"(ZRU-850, 29-modda, 4-qism, 5-band). Tekshiruv talab etiladi."}
+            out[inn] = {"inn": inn, "name": name, "n_part": n_part, "wins": wins, "S": S, "band": band, "confidence": conf,
+                        "features": feats, "b1": kind == "high",
+                        "top_partner": None if S is None else {"inn": "300000000", "name": partner, "losses": k, "co": co},
+                        "explanation_f1": expl}
+    return out
+
+
+_SUPPLIERS = _build_suppliers()
+
+
 def _order() -> list[str]:
     if _state["order"] is None:
         _state["order"] = sorted(_GROUPS, key=lambda g: -_GROUPS[g]["group"]["model_score"])
@@ -200,6 +243,12 @@ def retrain() -> dict:
     return {"metrics": load_model_page()["metrics"], "moved": moved}
 
 
+def load_supplier(inn: str) -> dict | None:
+    """Индекс поставщика (как pipeline.api.load_supplier): None — фирмы нет в индексе."""
+    d = _SUPPLIERS.get(str(inn))
+    return None if d is None else {**d, "features": dict(d["features"])}
+
+
 def load_model_page() -> dict:
     bump = 0.01 * _state["retrains"]
     metrics = {"roc_auc": round(min(0.99, 0.91 + bump), 3), "p_at_10": 0.9, "p_at_50": round(min(1, 0.78 + bump), 2),
@@ -220,6 +269,8 @@ def selfcheck() -> None:
         g = load_group(gid)
         assert 2 <= len(g["firms"]) <= 5 and 3 <= len(g["lots"]) <= 12
     assert len(search(str(int(load_group("G01")["lots"]["deal_id"].iloc[0])))) > 0
+    sup = [load_supplier(str(i)) for i in _SUPPLIERS]
+    assert any(x and x["S"] is None for x in sup) and any(x is None for x in sup) and any(x and x["band"] == "высокий" for x in sup)
     print("mock_api selfcheck ok:", len(_GROUPS), "групп")
 
 

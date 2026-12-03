@@ -13,6 +13,7 @@ import streamlit as st
 
 from app import data_api
 from app.pages_.common import group_picker, load_group_safe, section
+from app.pages_.supplier import section_suppliers
 from app.ui import BAND_COLORS, band_badge, disclaimer, money, pct
 
 FEEDBACK = [("Подтвердилось", "confirmed", "primary"), ("Ложная тревога", "false_alarm", "secondary"),
@@ -202,6 +203,7 @@ def render() -> None:
     with right:
         section(section_signals, g)
     section(section_context, g)
+    section(section_suppliers, g)
     section(section_brief, g)
     section(section_feedback, gid)
     st.divider()
