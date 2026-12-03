@@ -105,8 +105,9 @@ def top3(contrib: np.ndarray, X: np.ndarray) -> list[str]:
     out = []
     for c, x in zip(contrib, X):
         idx = np.argsort(-np.abs(c))[:3]
+        tot = float(np.abs(c[idx]).sum()) or 1.0          # share — вклад в долях от топ-3, единая шкала для полос в UI
         out.append(json.dumps([{"feature": FEATURES[i], "text_ru": TEXT_RU[FEATURES[i]], "value": round(float(x[i]), 3),
-                                "effect": "+" if c[i] > 0 else "-"} for i in idx], ensure_ascii=False))
+                                "effect": "+" if c[i] > 0 else "-", "share": round(float(abs(c[i])) / tot, 3)} for i in idx], ensure_ascii=False))
     return out
 
 
