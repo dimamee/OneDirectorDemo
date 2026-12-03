@@ -1,4 +1,4 @@
-"""Полный прогон конвейера: deals/bids → (markets) → pairs → rules → M2 → groups → facts → (brief). Описан в pipeline/TECH.md.
+"""Полный прогон конвейера: deals/bids → (markets) → pairs → rules → M2 → groups → facts → suppliers → (brief). Описан в pipeline/TECH.md.
 Запуск: python run_pipeline.py [--source auto|real|synth|both] [--sample N] [--n-queue 10]; --synth = --source synth.
 """
 from __future__ import annotations
@@ -13,6 +13,7 @@ from contracts import OUT, validate
 from pipeline import groups as G
 from pipeline import model
 from pipeline.pairs import build_pairs, load_inputs
+from pipeline.supplier import compute_index
 from pipeline.synth import build
 
 
@@ -67,6 +68,10 @@ def main() -> None:
     G.write_facts(g, pairs, deals, bids, (markets, meta) if markets is not None else None)
     (OUT / "run_meta.json").write_text(json.dumps({"source": source, "n_queue": a.n_queue}), encoding="utf-8")
     t = stage(f"группы и факты: {len(g)}", t)
+
+    sup = compute_index(deals, bids, markets, reg)
+    sup.to_parquet(OUT / "suppliers.parquet", index=False)
+    t = stage(f"индекс поставщика: {len(sup)} фирм, с баллом {int(sup['S'].notna().sum())}, высокая полоса {int((sup['band'] == 'высокий').sum())}", t)
 
     try:
         from brief.api import get_brief
