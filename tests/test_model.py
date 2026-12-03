@@ -1,5 +1,6 @@
 import re
 
+import pandas as pd
 import pytest
 
 from pipeline.features import FEATURES
@@ -37,3 +38,15 @@ def test_shap_top3_present(result):
     d, _ = result
     t = json.loads(d["shap_top3"].iloc[0])
     assert len(t) == 3 and {"feature", "text_ru", "value", "effect"} <= set(t[0])
+
+
+def test_real_pairs_not_trained_as_negatives():
+    """Реальные пары без отметки инспектора не попадают в обучение; с отметкой — попадают с весом 5."""
+    from pipeline.model import labelled
+    pairs = pd.DataFrame({"pair_id": ["S00000001|S00000002", "1|2", "3|4"], "firm_a": ["S00000001", "1", "3"], "firm_b": ["S00000002", "2", "4"],
+                          "group_id": [None, "G01", "G02"]})
+    labels = pd.DataFrame({"pair_id": ["S00000001|S00000002"], "synth_type": ["cover"], "label": [1], "is_trap": [False]})
+    fb = pd.DataFrame({"group_id": ["G01"], "label": ["false_alarm"]})
+    d = labelled(pairs, labels, fb)
+    assert d["synthetic"].tolist() == [True, False, False]
+    assert (d["synthetic"] | (d["w"] > 1)).tolist() == [True, True, False]

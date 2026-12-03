@@ -16,6 +16,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from contracts import OUT
+from pipeline.groups import is_synth
 from pipeline.features import FEATURES
 
 HOLDOUT = ["rotation", "market_split"]        # типы, которых нет в обучении
@@ -55,6 +56,7 @@ def labelled(pairs: pd.DataFrame, labels: pd.DataFrame, feedback: pd.DataFrame |
     d["label"] = d["label"].fillna(0).astype(int)
     d["is_trap"] = d["is_trap"].fillna(False).astype(bool)
     d["w"] = 1.0
+    d["synthetic"] = d["firm_a"].map(is_synth) & d["firm_b"].map(is_synth)
     if feedback is not None and len(feedback):
         for lab, y in (("confirmed", 1), ("false_alarm", 0)):
             ids = pairs.loc[pairs["group_id"].isin(feedback.loc[feedback["label"] == lab, "group_id"]), "pair_id"]
@@ -113,7 +115,10 @@ def top3(contrib: np.ndarray, X: np.ndarray) -> list[str]:
 
 def run(pairs: pd.DataFrame, labels: pd.DataFrame, feedback: pd.DataFrame | None = None, save: bool = True) -> tuple[pd.DataFrame, dict]:
     """Обучение + оценка + запись model_score/shap_top3 в пары. Возвращает (pairs, metrics_json)."""
-    d = labelled(pairs, labels, feedback)
+    full = labelled(pairs, labels, feedback)
+    d = full[full["synthetic"] | (full["w"] > 1)].reset_index(drop=True)    # реальные пары без отметки инспектора не учим: «нет метки» ≠ «не сговор»
+    if d["label"].nunique() < 2:
+        raise ValueError("нет размеченных пар для обучения: нужны синтетика (run_pipeline --synth/both) или отметки инспектора")
     ev = train_eval(d)
     kind = ev["best"]
     model = fit_final(d, kind)
