@@ -40,9 +40,18 @@ synth (seed 42): 3 535 лотов, 835 фирм, 54 положительные �
 - `markets.train` (B) и `brief.api` (B) вызываются, если модули есть; иначе `market_id = customer_inn` и справки пропускаются (в логе).
 - Реальные связи реестра (`registry.csv`) утром добавляются вручную.
 
+## supplier — индекс поставщика (`pipeline/supplier.py`)
+Индекс S 0–100 по `docs/supplier-rating-spec.md` §5: `S = 100·Σ wᵢfᵢ / Σ wᵢ` по доступным признакам. Вход: deals, bids, (markets, registry, bid_prices). Выход: `data/out/suppliers.parquet` (firm_inn, n_part, wins, f1–f8, S, confidence, band, top_b, loss_top, co_top, b1).
+- f1 `cover` = `(1 − wins/n_part) · f2_adj · [n_part ≥ 5] · [co_top ≥ 3]`, при 0 проигрышей = 0; без сглаживания. f2 = max проигрышей одному победителю / все проигрыши, сглаживание k=5 к медиане по рынку; в балл не входит (w=0), хранится для объяснения.
+- Веса: f1 .25, f2 0, f3 .15, f4 .15, f5 .15, f6 .05, f7 .15, f8 .05 (сумма 0.95, нормировка по доступным). f7 — только если фирма есть в реестре, f8 — только при `bid_prices` (≥ 3 проигранных лота).
+- B1 (`b1`) берёт `top_b`/`loss_top` оттуда же, что f1. Объяснение f1 — `explain_f1` (ru/uz).
+- Запуск: `python -m pipeline.supplier --source real|synth|both`; тесты `tests/test_pipeline_supplier.py`.
+- Прогон 2026-12-03: synth — 835 фирм, 12 в высокой полосе; real — 3 201 фирма, с баллом 378 (остальные < 5 участий), высокая полоса 33, B1 — 32. Ограничение: `f9`, пояснения для f3–f8 не сделаны; лота 526876 нет в кэше (тест пропущен).
+
 ## Статус шагов
 - Шаг 2 synth — готово (тесты `tests/test_pipeline_synth.py` зелёные).
 - Шаг 3 pairs, features, rules — готово (`tests/test_rules.py` 14 сценариев, `tests/test_pipeline_pairs.py`).
 - Шаг 4 model — готово (`tests/test_model.py`, `--selfcheck`).
 - Шаг 5 groups, facts, api, run_pipeline — готово (`tests/test_pipeline.py`).
 - Шаг 6 (реальные данные, реестр топ-30, архив) — после завершения сбора участников.
+- supplier (индекс поставщика, f1–f8) — готово.
