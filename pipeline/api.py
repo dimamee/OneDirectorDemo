@@ -12,6 +12,7 @@ import pandas as pd
 
 from contracts import OUT
 from pipeline.groups import LAW, alias_map, rank_groups, _lots_of
+from pipeline.supplier import explain_f1
 
 QUEUE_COLS = ["group_id", "rank", "rule_score", "band", "model_score", "families", "n_episodes", "sum_at_risk", "status", "synthetic"]
 SEARCH_COLS = ["pair_id", "firm_a_name", "firm_b_name", "rule_score", "band", "model_score", "group_id"]
@@ -36,8 +37,14 @@ def _data() -> tuple[pd.DataFrame, pd.DataFrame]:
     return d, b
 
 
+@lru_cache(maxsize=None)
+def _suppliers() -> pd.DataFrame | None:
+    p = OUT / "suppliers.parquet"
+    return pd.read_parquet(p).set_index("firm_inn", drop=False) if p.exists() else None
+
+
 def _clear() -> None:
-    for f in (_groups, _pairs, _data):
+    for f in (_groups, _pairs, _data, _suppliers):
         f.cache_clear()
 
 
@@ -134,3 +141,19 @@ def load_model_page() -> dict:
     mk = OUT / "markets_meta.json"
     markets = json.loads(mk.read_text(encoding="utf-8")).get("markets", []) if mk.exists() else []
     return {"metrics": m["metrics"], "pk_curve": m["pk_curve"], "feature_importance": m["feature_importance"], "markets": markets}
+
+
+def load_supplier(inn: str) -> dict | None:
+    """Индекс поставщика (GET /suppliers/{inn}): {"inn","name","n_part","wins","S","band","confidence","features":{f1..f8},
+    "b1","top_partner":{"inn","name","losses","co"}|None,"explanation_f1":{"ru","uz"}|None}. None — файла или фирмы нет."""
+    t = _suppliers()
+    if t is None or inn not in t.index:
+        return None
+    r = t.loc[inn]
+    nan = lambda v: None if pd.isna(v) else float(v)
+    top = None if pd.isna(r["top_b"]) else {"inn": r["top_b"], "name": str(t["firm_name"].get(r["top_b"], "")),
+                                           "losses": int(r["loss_top"]), "co": int(r["co_top"])}
+    return {"inn": inn, "name": r["firm_name"], "n_part": int(r["n_part"]), "wins": int(r["wins"]), "S": nan(r["S"]),
+            "band": r["band"] if pd.notna(r["band"]) else None, "confidence": r["confidence"],
+            "features": {f"f{i}": nan(r[f"f{i}"]) for i in range(1, 9)}, "b1": bool(r["b1"]), "top_partner": top,
+            "explanation_f1": explain_f1(r, top["name"]) if top and (r["f1"] > 0 or r["b1"]) else None}

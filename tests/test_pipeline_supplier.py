@@ -85,3 +85,15 @@ def test_control_lot_526876_not_high():
         pytest.skip("лота 526876 нет в кэше")
     r = compute_index(deals, bids)
     assert not r[r["firm_inn"].isin(part)]["band"].eq("высокий").any()
+
+
+def test_api_load_supplier(tmp_path, monkeypatch):
+    from pipeline import api
+    deals, bids = build([("B", ["B", "A", "C"])] * 10)
+    compute_index(deals, bids).to_parquet(tmp_path / "suppliers.parquet", index=False)
+    monkeypatch.setattr(api, "OUT", tmp_path)
+    api._suppliers.cache_clear()
+    r = api.load_supplier("A")
+    assert r["b1"] and r["features"]["f1"] >= 0.8 and r["top_partner"]["name"] == "Фирма B" and "Фирма B" in r["explanation_f1"]["ru"]
+    assert api.load_supplier("nope") is None
+    api._suppliers.cache_clear()
